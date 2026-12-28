@@ -55,7 +55,7 @@ Free, open source and without ads.
 Swipe left on backspace to delete, and back to restore. Voice input runs offline too, after a
 one-time model download (iOS 26 or later).
 
-**Languages:** German, English, Spanish, French, Italian, Portuguese (BR) and Russian. German has its
+**Languages:** German, English, Spanish, French, Italian, Portuguese (BR), Romanian and Russian. German has its
 own language model, trained for this project.
 
 ## Privacy

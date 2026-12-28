@@ -84,9 +84,12 @@ targets:
           done
           # Emoji data: GitHub gemoji (MIT) + Unicode CLDR annotations
           cp "$SRCROOT/Resources/emoji/gemoji.json" "$dest/"
-          for l in de en es fr it pt_br ru; do
+          for l in de en es fr it pt_br ro ru; do
             cp "$SRCROOT/Resources/emoji/emoji_keywords_$l.json" "$dest/"
           done
+          # Romanian (Rospell + wordfreq, scripts/build_ro_dict.py)
+          cp "$SRCROOT/models/ro_kibodo.dict" "$dest/main_ro.dict"
+          cp "$SRCROOT/Resources/ro_accents.txt" "$dest/"
           # Modern German extended dictionary (Helium314 2023, 1.34M entries, CC BY 4.0)
           if [ -f "$SRCROOT/models/de_extended.dict" ]; then
             cp "$SRCROOT/models/de_extended.dict" "$dest/"
@@ -123,7 +126,10 @@ targets:
           - $(SRCROOT)/Resources/emoji/emoji_keywords_fr.json
           - $(SRCROOT)/Resources/emoji/emoji_keywords_it.json
           - $(SRCROOT)/Resources/emoji/emoji_keywords_pt_br.json
+          - $(SRCROOT)/Resources/emoji/emoji_keywords_ro.json
           - $(SRCROOT)/Resources/emoji/emoji_keywords_ru.json
+          - $(SRCROOT)/models/ro_kibodo.dict
+          - $(SRCROOT)/Resources/ro_accents.txt
           - $(SRCROOT)/models/de_extended.dict
           - $(SRCROOT)/Resources/de_modern_swipe.txt
           - $(SRCROOT)/models/open/de_tippwerk_q4_0_emb8.gguf
@@ -136,6 +142,8 @@ targets:
           - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/main_fr.dict
           - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/main_it.dict
           - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/main_pt_br.dict
+          - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/main_ro.dict
+          - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/ro_accents.txt
           - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/main_ru.dict
           - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/gemoji.json
           - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/emoji_keywords_de.json
@@ -144,6 +152,7 @@ targets:
           - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/emoji_keywords_fr.json
           - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/emoji_keywords_it.json
           - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/emoji_keywords_pt_br.json
+          - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/emoji_keywords_ro.json
           - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/emoji_keywords_ru.json
           - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/de_extended.dict
           - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/de_modern_swipe.txt

@@ -4,6 +4,7 @@
 # - Prebuilt llama.cpp xcframework (MIT)
 # - Helium314 modern German extended dictionary (CC BY 4.0)
 # - English DistilGPT-2 Q4_0 GGUF (Apache 2.0)
+# - Romanian words (Rospell, MPL 1.1) and frequencies (wordfreq, CC BY-SA 4.0), built into a dictionary
 # Note: German GerPT2 Q4_0 (MIT, benjamin/gerpt2) is converted with llama.cpp convert_hf_to_gguf.py.
 set -e
 cd "$(dirname "$0")/.."
@@ -29,5 +30,10 @@ mkdir -p models models/open
   https://codeberg.org/Helium314/aosp-dictionaries/raw/branch/main/dictionaries/main_de.dict
 [ -f models/open/en_distilgpt2_q4_0.gguf ] || curl -L --fail -o models/open/en_distilgpt2_q4_0.gguf \
   https://huggingface.co/RichardErkhov/distilbert_-_distilgpt2-gguf/resolve/main/distilgpt2.Q4_0.gguf
+
+if [ ! -f models/ro_kibodo.dict ]; then
+  python3 -m pip install --quiet --target build/ro-data/python msgpack==1.1.2
+  PYTHONPATH=build/ro-data/python python3 scripts/build_ro_dict.py --out models/ro_kibodo.dict
+fi
 
 echo "Dependencies ready."

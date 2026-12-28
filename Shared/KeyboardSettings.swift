@@ -269,7 +269,7 @@ struct KeyboardSettings {
                      forKey: (landscape ? Key.sizeLandscape : Key.sizePortrait).rawValue)
     }
     /// Language ids with a bundled dictionary (same list as the keyboard's `Language`).
-    static let languageIds = ["de", "en", "es", "fr", "it", "pt_br", "ru"]
+    static let languageIds = ["de", "en", "es", "fr", "it", "pt_br", "ro", "ru"]
     /// Enabled multilingual languages (default: all bundled languages).
     static var multilingualBucket: Set<String> {
         if let ids = defaults.stringArray(forKey: Key.multilingualBucket.rawValue) { return Set(ids) }
@@ -326,6 +326,7 @@ enum SpellingRule: String, CaseIterable {
         "fr": accents,
         "it": accents,
         "pt_br": accents,
+        "ro": accents,
     ]
 
     static func applicable(to language: String) -> [SpellingRule] { byLanguage[language] ?? [] }

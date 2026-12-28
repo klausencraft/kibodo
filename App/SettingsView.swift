@@ -147,7 +147,7 @@ private typealias K = KeyboardSettings.Key
 
 /// Languages with a bundled dictionary (same list as the keyboard's `Language`).
 let settingsLanguages = [("de", "Deutsch"), ("en", "English"), ("es", "Español"), ("fr", "Français"),
-                         ("it", "Italiano"), ("pt_br", "Português (BR)"), ("ru", "Русский")]
+                         ("it", "Italiano"), ("pt_br", "Português (BR)"), ("ro", "Română"), ("ru", "Русский")]
 
 struct LanguagesPage: View {
     @AppStorage(K.language.rawValue, store: store) private var language = "en"

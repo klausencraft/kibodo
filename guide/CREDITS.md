@@ -16,4 +16,10 @@ Also listed in the app under "Licenses & sources".
 - Voice input: [Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) by NVIDIA
   (CC BY 4.0), downloaded in the app, run with [FluidAudio](https://github.com/FluidInference/FluidAudio)
   (Apache 2.0).
+- Romanian dictionary: words from [Rospell](https://rospell.wordpress.com) (used under the MPL 1.1),
+  frequencies from [wordfreq](https://github.com/rspeer/wordfreq) (CC BY-SA 4.0).
+- Romanian diacritics in context, counted in [Common Voice](https://github.com/common-voice/common-voice)
+  sentences and [RoDraCor](https://github.com/dracor-org/rodracor) (CC0 1.0),
+  [MASSIVE](https://github.com/alexa/massive) (CC BY 4.0) and
+  [RONEC](https://github.com/dumitrescustefan/ronec) (MIT).
 - Emoji data: [gemoji](https://github.com/github/gemoji) (MIT) and Unicode CLDR annotations.

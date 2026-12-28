@@ -31,7 +31,7 @@
 
 ## Languages and layouts
 
-- Dictionaries for German, English, Spanish, French, Italian, Portuguese (BR) and Russian, with a
+- Dictionaries for German, English, Spanish, French, Italian, Portuguese (BR), Romanian and Russian, with a
   modern extended German dictionary (1.34 M words). Language models for German (own) and English
   (DistilGPT-2). Multilingual typing is optional.
 - Per-language layouts: QWERTZ, QWERTY, AZERTY, Dvorak, Colemak, Colemak-DH and Workman.

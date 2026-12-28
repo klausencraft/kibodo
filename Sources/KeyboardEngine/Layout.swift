@@ -183,6 +183,11 @@ public enum Layouts {
         "a": ["á", "ã", "à", "â", "ª"], "e": ["é", "ê", "è"], "i": ["í", "ì", "î"],
         "o": ["ó", "õ", "ô", "ò", "º"], "u": ["ú", "ü", "ù"], "c": ["ç"],
     ]
+    /// ă â î ș ț first (comma below, not the cedilla ş ţ), then the rest as on iOS.
+    static let moreRO: [String: [String]] = [
+        "a": ["ă", "â", "à", "á", "ä"], "i": ["î", "ï", "í", "ì"], "s": ["ș", "ß", "š"], "t": ["ț"],
+        "e": ["é", "è", "ê", "ë"], "o": ["ö", "ó", "ô", "ő"], "u": ["ü", "ú", "ű"],
+    ]
     static let moreRU: [String: [String]] = ["е": ["ё"], "ь": ["ъ"]]
 
     /// Letters page for a language code (default layout per language).
@@ -201,6 +206,7 @@ public enum Layouts {
         case "pt_br": return make("Português", "q w e r t y u i o p", "a s d f g h j k l ç", "z x c v b n m", morePT)
         case "fr": return make("Français", "a z e r t y u i o p", "q s d f g h j k l m", "w x c v b n '", moreFR)
         case "it": return make("Italiano", "q w e r t y u i o p", "a s d f g h j k l", "z x c v b n m", moreIT)
+        case "ro": return make("Română", "q w e r t y u i o p", "a s d f g h j k l", "z x c v b n m", moreRO)
         case "ru": return make("Русский", "й ц у к е н г ш щ з х", "ф ы в а п р о л д ж э", "я ч с м и т ь б ю", moreRU)
         default: return qwerty(showGlobe: showGlobe)
         }
