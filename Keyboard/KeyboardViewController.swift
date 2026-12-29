@@ -1085,6 +1085,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
         } else {
             resolved = localUserHistoryBaseStatic
         }
+        if let resolved { KeyboardSettings.excludeFromBackup(resolved) }
         userHistoryBaseLock.lock()
         cachedUserHistoryBase = (hasFullAccess, resolved)
         userHistoryBaseLock.unlock()
@@ -2111,6 +2112,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
             if typingRecorder != nil { typingRecorder?.flush(wait: true); typingRecorder = nil; logic.recorder = nil }
             return
         }
+        KeyboardSettings.excludeFromBackup(dir)
         let recorder = typingRecorder ?? TypingRecorder(directory: dir)
         typingRecorder = recorder
         recorder.language = language.rawValue

@@ -19,6 +19,7 @@ if [ ! -d vendor-bin/llama.xcframework ]; then
   mkdir -p vendor-bin
   curl -L --fail -o /tmp/llama-xcfw.zip \
     https://github.com/ggml-org/llama.cpp/releases/download/b12633/llama-b12633-xcframework.zip
+  echo "d0b199082096fc63c875ef55c4675de09b3d42fa25a0b8d2dba736938c9c9bc6  /tmp/llama-xcfw.zip" | shasum -a 256 -c -
   unzip -oq /tmp/llama-xcfw.zip -d vendor-bin/
   mv vendor-bin/build-apple/llama.xcframework vendor-bin/llama.xcframework
   rmdir vendor-bin/build-apple
@@ -36,4 +37,6 @@ if [ ! -f models/ro_kibodo.dict ]; then
   PYTHONPATH=build/ro-data/python python3 scripts/build_ro_dict.py --out models/ro_kibodo.dict
 fi
 
+echo "LatinIME source: $(git -C vendor/aosp-latinime rev-parse HEAD)"
+shasum -a 256 models/*.dict models/open/*.gguf
 echo "Dependencies ready."

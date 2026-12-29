@@ -49,6 +49,15 @@ struct KeyboardSettings {
         return dir
     }()
 
+    /// Keeps a folder with typed text out of iCloud and computer backups (creating it if needed).
+    static func excludeFromBackup(_ directory: URL) {
+        var dir = directory
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? dir.setResourceValues(values)
+    }
+
     enum Key: String, CaseIterable {
         case autoCorrect, autoCorrectStrength, autoCapitalize, doubleSpacePeriod, predictions
         case learnWords, keyPreview, haptics, language, deleteSwipe
