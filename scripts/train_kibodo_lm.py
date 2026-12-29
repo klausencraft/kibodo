@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
-Tippwerk Keyboard Language Model — End-to-End Training & GGUF Export Pipeline.
+Kibodo Keyboard Language Model — End-to-End Training & GGUF Export Pipeline.
 
 Trains a compact Llama-architecture (RMSNorm + RoPE + GQA + SwiGLU + tied embeddings) per-language
 keyboard LM from scratch on open-licensed corpora and exports a llama.cpp-compatible GGUF
-(Q4_0 / Q4_0_EMB8 / Q8_0 / F16) for Tippwerk (Sources/LatinLM) and `lmtest --bench/--eval`.
+(Q4_0 / Q4_0_EMB8 / Q8_0 / F16) for Kibodo (Sources/LatinLM) and `lmtest --bench/--eval`.
 
 Pipeline stages (each resumable, all artifacts live in --out-dir):
   tokenizer  ByteLevel-BPE trained on the train split of the mix
@@ -16,9 +16,9 @@ Pipeline stages (each resumable, all artifacts live in --out-dir):
   export     GGUF
 
 Local smoke test (Apple Silicon, few minutes):
-  python scripts/train_tippwerk_lm.py --lang de --preset smoke --tokens 400000 \\
+  python scripts/train_kibodo_lm.py --lang de --preset smoke --tokens 400000 \\
       --tokenizer-docs 2000 --micro-batch 16 --grad-accum 2 --eval-every 25 --n-parts 1 \\
-      --out-dir /tmp/tippwerk-lm-smoke
+      --out-dir /tmp/kibodo-lm-smoke
 
 Cloud runs: see scripts/modal_train.py and scripts/LM_TRAINING.md.
 """
@@ -1022,7 +1022,7 @@ class TransformerBlock(nn.Module):
         return x
 
 
-class TippwerkLM(nn.Module):
+class KibodoLM(nn.Module):
     def __init__(self, cfg: ModelConfig):
         super().__init__()
         self.cfg = cfg
@@ -1371,7 +1371,7 @@ class GGUFWriter:
 
 
 def export_gguf(
-    model: TippwerkLM,
+    model: KibodoLM,
     tokenizer_path: Path,
     out_path: Path,
     lang: str,
@@ -1407,18 +1407,18 @@ def export_gguf(
 
     w = GGUFWriter()
     w.add_string("general.architecture", "llama")
-    w.add_string("general.name", f"Tippwerk-{lang.upper()}-{cfg.name}")
+    w.add_string("general.name", f"Kibodo-{lang.upper()}-{cfg.name}")
     w.add_uint32("general.file_type", file_type)
     w.add_uint32("general.quantization_version", 2)
     if correction:  # trained on <XBU>…<XBC>…<XEC> examples: the keyboard may use lm_correct
-        w.add_uint32("tippwerk.correction", 1)
+        w.add_uint32("kibodo.correction", 1)
     if completion:  # trained on words cut while typing (typo_noise.PARTIAL_MARKER)
-        w.add_uint32("tippwerk.completion", 1)
+        w.add_uint32("kibodo.completion", 1)
     if key_mix:  # trained on key mixes (typo_noise.key_mix): the keyboard may feed them
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         import typo_noise
-        w.add_float32("tippwerk.key_mix_sigma", typo_noise.MIX_SIGMA)
-        w.add_uint32("tippwerk.key_mix_keys", typo_noise.MIX_KEYS)
+        w.add_float32("kibodo.key_mix_sigma", typo_noise.MIX_SIGMA)
+        w.add_uint32("kibodo.key_mix_keys", typo_noise.MIX_KEYS)
 
     w.add_uint32("llama.context_length", cfg.ctx_len)
     w.add_uint32("llama.embedding_length", cfg.d_model)
@@ -1470,7 +1470,7 @@ def export_gguf(
 # ---------------------------------------------------------------------------
 
 @torch.no_grad()
-def preview_predictions(model: TippwerkLM, tokenizer: Tokenizer, lang: str, device: torch.device) -> None:
+def preview_predictions(model: KibodoLM, tokenizer: Tokenizer, lang: str, device: torch.device) -> None:
     model.eval()
     lines = []
     for prompt in SAMPLE_PROMPTS.get(lang, SAMPLE_PROMPTS["de"]):
@@ -1534,7 +1534,7 @@ def _notify() -> None:
 
 
 def train(args: argparse.Namespace, cfg: ModelConfig, tokenizer: Tokenizer, sources: Sequence[DatasetSource],
-          shard_dir: Path, out_dir: Path) -> Optional[TippwerkLM]:
+          shard_dir: Path, out_dir: Path) -> Optional[KibodoLM]:
     ckpt_path = out_dir / "checkpoint_latest.pt"
     metrics_path = out_dir / "metrics.jsonl"
     device, amp_dtype = pick_device(args.device)
@@ -1550,14 +1550,14 @@ def train(args: argparse.Namespace, cfg: ModelConfig, tokenizer: Tokenizer, sour
         if r["epochs"] > {s.key: s for s in sources}[r["key"]].max_epochs + 0.05:
             print(f"[warn] source {r['key']} repeats {r['epochs']:.1f}x — prepare more data for it.", file=sys.stderr)
 
-    model = TippwerkLM(cfg).to(device)
+    model = KibodoLM(cfg).to(device)
     tokens_per_step = args.micro_batch * args.grad_accum * cfg.ctx_len
     total_steps = max(1, math.ceil(args.tokens / tokens_per_step))
     warmup_steps = max(10, int(total_steps * args.warmup_ratio))
     decay_start = int(total_steps * (1.0 - args.cooldown_ratio))
 
     print("=" * 72)
-    print(f"Tippwerk LM | lang={args.lang} | preset={cfg.name} | params={model.param_count() / 1e6:.2f}M")
+    print(f"Kibodo LM | lang={args.lang} | preset={cfg.name} | params={model.param_count() / 1e6:.2f}M")
     print(f"device={device} | dtype={amp_dtype} | ctx={cfg.ctx_len} | vocab={cfg.vocab_size} | schedule={args.schedule}")
     print(f"target={args.tokens:,} tokens | tok/step={tokens_per_step:,} | steps={total_steps:,} "
           f"| cooldown from step {decay_start:,}")
@@ -1707,7 +1707,7 @@ def train(args: argparse.Namespace, cfg: ModelConfig, tokenizer: Tokenizer, sour
 
 
 def main(argv: Optional[Sequence[str]] = None) -> None:
-    ap = argparse.ArgumentParser(description="Train & export a Tippwerk keyboard language model.")
+    ap = argparse.ArgumentParser(description="Train & export a Kibodo keyboard language model.")
     ap.add_argument("--lang", default="de", choices=sorted(LANG_RECIPES.keys()))
     ap.add_argument("--preset", default="base", choices=sorted(PRESETS.keys()))
     ap.add_argument("--stage", default="all",
@@ -1761,7 +1761,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     shard_dir: Path = args.shard_dir or (out_dir / "shards")
     tok_path: Path = args.tokenizer or (out_dir / "tokenizer.json")
     ckpt_path = out_dir / "checkpoint_latest.pt"
-    gguf_path = out_dir / f"{args.lang}_tippwerk_{cfg.name}_{args.quant}.gguf"
+    gguf_path = out_dir / f"{args.lang}_kibodo_{cfg.name}_{args.quant}.gguf"
     sources = recipe_for(args.lang, args.local_text, args.local_weight if args.local_text else 0.0)
     if args.mix:
         sources = apply_mix(sources, args.mix, args.lang)
@@ -1774,7 +1774,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
 
     if args.stage == "export":
         assert ckpt_path.exists(), f"Checkpoint not found: {ckpt_path}"
-        model = TippwerkLM(cfg)
+        model = KibodoLM(cfg)
         model.load_state_dict(torch.load(ckpt_path, map_location="cpu", weights_only=False)["model"])
         export_gguf(model, tok_path, gguf_path, lang=args.lang, quant=args.quant, correction="typo" in args.mix,
                     key_mix=any(k in args.mix for k in MIX_KEYS), completion=any(k in args.mix for k in PARTIAL_KEYS))

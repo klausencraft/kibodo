@@ -1,6 +1,6 @@
-# Tippwerk Keyboard LM Training
+# Kibodo Keyboard LM Training
 
-`train_tippwerk_lm.py` trains a compact Llama-architecture next-word LM from scratch on
+`train_kibodo_lm.py` trains a compact Llama-architecture next-word LM from scratch on
 open-licensed data and exports a llama.cpp GGUF for `Sources/LatinLM`.
 `modal_train.py` runs the same pipeline on [Modal](https://modal.com).
 
@@ -39,7 +39,7 @@ with the chat-heavier cooldown mix during the decay.
 ```bash
 # optional but recommended against HF rate limits
 modal secret create huggingface HF_TOKEN=hf_...
-export TIPPWERK_HF_SECRET=huggingface
+export KIBODO_HF_SECRET=huggingface
 
 # 1) tokenizer + token shards + eval set on parallel CPU containers (reusable for all presets with 32k vocab)
 modal run scripts/modal_train.py --stage data --lang de --preset base
@@ -60,21 +60,21 @@ modal run scripts/modal_train.py --stage download --lang de --preset base
 ```bash
 # word-level next-word accuracy, keystroke savings and word perplexity on ~2k held-out chat sentences,
 # through the same llama.cpp engine the keyboard uses — comparable across tokenizers:
-swift run -c release lmtest --eval runs/de-base/eval_de_chat.txt runs/de-base/de_tippwerk_base_q4_0_emb8.gguf
+swift run -c release lmtest --eval runs/de-base/eval_de_chat.txt runs/de-base/de_kibodo_base_q4_0_emb8.gguf
 swift run -c release lmtest --eval runs/de-base/eval_de_chat.txt models/open/de_gerpt2_q4_0.gguf
 
 # hand-written sanity cases (das/dass, Groß-/Kleinschreibung, Denglisch):
-swift run -c release lmtest --bench runs/de-base/de_tippwerk_base_q4_0_emb8.gguf
+swift run -c release lmtest --bench runs/de-base/de_kibodo_base_q4_0_emb8.gguf
 ```
 
 ## Local smoke test
 
 ```bash
-python3.12 -m venv /tmp/tippwerk-lm-venv
-/tmp/tippwerk-lm-venv/bin/pip install torch numpy tokenizers datasets tqdm
-/tmp/tippwerk-lm-venv/bin/python scripts/train_tippwerk_lm.py --lang de --preset smoke \
+python3.12 -m venv /tmp/kibodo-lm-venv
+/tmp/kibodo-lm-venv/bin/pip install torch numpy tokenizers datasets tqdm
+/tmp/kibodo-lm-venv/bin/python scripts/train_kibodo_lm.py --lang de --preset smoke \
   --tokens 400000 --tokenizer-docs 2000 --micro-batch 16 --grad-accum 2 --eval-every 25 \
-  --n-parts 1 --out-dir /tmp/tippwerk-lm-smoke
+  --n-parts 1 --out-dir /tmp/kibodo-lm-smoke
 ```
 
 ## Autocorrect evaluation (synthetic typos)
@@ -111,24 +111,24 @@ modal run scripts/modal_train.py --stage status --lang de --preset base --run de
 modal run scripts/modal_train.py --stage download --lang de --preset base --run de-base-corr
 ```
 
-Its GGUF carries `tippwerk.correction = 1`; only then does the keyboard call `lm_correct` (beam search
+Its GGUF carries `kibodo.correction = 1`; only then does the keyboard call `lm_correct` (beam search
 from `<XBC>` to `<XEC>`). `Suggester` auto-corrects to the model's answer when P ≥
 `modelFixThreshold` (0.3) and every word in it is known, and a confident "keep what was typed"
 (P ≥ `modelKeepThreshold`, 0.4) vetoes the dictionary's own auto-correction. Measure with:
 
 ```bash
-swift run -c release lmtest --typo-eval runs/typo/typos_de.tsv --lm runs/de-base-corr/de_tippwerk_base_q4_0_emb8.gguf
+swift run -c release lmtest --typo-eval runs/typo/typos_de.tsv --lm runs/de-base-corr/de_kibodo_base_q4_0_emb8.gguf
 swift run -c release lmtest --typo-eval runs/typo/typos_de.tsv --lm <model> --raw   # model alone, per threshold
 ```
 
-The keyboard bundles `models/open/de_tippwerk_q4_0_emb8.gguf` (falls back to GerPT2 if missing).
+The keyboard bundles `models/open/de_kibodo_q4_0_emb8.gguf` (falls back to GerPT2 if missing).
 
 ### Key mixes (nearby keys weighted by the touch point)
 
 Instead of one `<CHAR_*>` token per typed letter the keyboard can feed a weighted mix of the
 `<CHAR_*>` input embeddings of the keys around the touch point (Gaussian, sigma 0.4 key units,
 4 nearest keys; `typo_noise.key_mix` / `KeyMix.weights` must agree). Models trained this way carry
-`tippwerk.key_mix_sigma` and the Suggester then uses `lm_correct_mix` automatically.
+`kibodo.key_mix_sigma` and the Suggester then uses `lm_correct_mix` automatically.
 
 ```bash
 modal run scripts/modal_train.py --stage typo-data --lang de --typo-key typomix
@@ -148,7 +148,7 @@ de-base-corrmix (300M tokens from de-base-corr, ~1 $): typos fixed on space 77.6
 
 `typopart` adds examples where the word is cut while typing (35% of the typo examples; the cut
 prefix may hold sloppy taps): `ctx<XBU><CHAR_*>…<|reserved_0|> truth<XEC>`. Such models carry
-`tippwerk.completion`; while composing the Suggester calls `lm_complete(_mix)` and puts up to two
+`kibodo.completion`; while composing the Suggester calls `lm_complete(_mix)` and puts up to two
 whole words (P ≥ `completionMinProbability`) right after the best candidate. The auto-correction
 on space still comes from the `<XBC>` path.
 
@@ -172,7 +172,7 @@ Access). Export the day files (AirDrop) into `runs/typinglog/` (git-ignored; it 
 typed), then replay them with the current dictionary + model on the recorded keyboard layout:
 
 ```bash
-swift run -c release lmtest --log-eval runs/typinglog --lm models/open/de_tippwerk_q4_0_emb8.gguf \
+swift run -c release lmtest --log-eval runs/typinglog --lm models/open/de_kibodo_q4_0_emb8.gguf \
     --dump /tmp/log_dump.tsv --export runs/typo/real_de.tsv
 ```
 

@@ -11,8 +11,8 @@ final class VoiceVocabularyCorrectorTests: XCTestCase {
                        VoiceVocabularyCorrector.colognePhonetics("Lucas"))
         XCTAssertEqual(VoiceVocabularyCorrector.colognePhonetics("Claudia"),
                        VoiceVocabularyCorrector.colognePhonetics("Klaudia"))
-        XCTAssertEqual(VoiceVocabularyCorrector.colognePhonetics("Tippwerk"),
-                       VoiceVocabularyCorrector.colognePhonetics("Tipwerk"))
+        XCTAssertEqual(VoiceVocabularyCorrector.colognePhonetics("Kibodo"),
+                       VoiceVocabularyCorrector.colognePhonetics("Gibbodo"))
         XCTAssertEqual(VoiceVocabularyCorrector.colognePhonetics("Philipp"),
                        VoiceVocabularyCorrector.colognePhonetics("Filip"))
         XCTAssertEqual(VoiceVocabularyCorrector.colognePhonetics("Schmidt"),
@@ -20,21 +20,21 @@ final class VoiceVocabularyCorrectorTests: XCTestCase {
     }
 
     func testRestoresPersonalWordsAndPreservesPunctuation() {
-        let personal = ["Tippwerk", "Claudia", "Meyer", "Lukas"]
-        let input = "Hallo Klaudia, ich schreibe mit Tipwerk an Lucas Maier!"
+        let personal = ["Kibodo", "Claudia", "Meyer", "Lukas"]
+        let input = "Hallo Klaudia, ich schreibe mit Kibbodo an Lucas Maier!"
         let result = VoiceVocabularyCorrector.apply(to: input, personalWords: personal, language: "de")
-        XCTAssertEqual(result, "Hallo Claudia, ich schreibe mit Tippwerk an Lukas Meyer!")
+        XCTAssertEqual(result, "Hallo Claudia, ich schreibe mit Kibodo an Lukas Meyer!")
     }
 
     func testMergesSplitPersonalWords() {
-        let personal = ["Tippwerk", "OpenAI"]
+        let personal = ["Kibodo", "OpenAI"]
         XCTAssertEqual(
-            VoiceVocabularyCorrector.apply(to: "Ich teste Tipp Werk heute.", personalWords: personal, language: "de"),
-            "Ich teste Tippwerk heute."
+            VoiceVocabularyCorrector.apply(to: "Ich teste Ki Bodo heute.", personalWords: personal, language: "de"),
+            "Ich teste Kibodo heute."
         )
         XCTAssertEqual(
-            VoiceVocabularyCorrector.apply(to: "Wir nutzen Tip Werk jeden Tag.", personalWords: personal, language: "de"),
-            "Wir nutzen Tippwerk jeden Tag."
+            VoiceVocabularyCorrector.apply(to: "Wir nutzen Kib Odo jeden Tag.", personalWords: personal, language: "de"),
+            "Wir nutzen Kibodo jeden Tag."
         )
     }
 
@@ -52,9 +52,9 @@ final class VoiceVocabularyCorrectorTests: XCTestCase {
     }
 
     func testEnglishPhoneticMatching() {
-        let personal = ["Kubernetes", "Tippwerk", "Phillip"]
-        let input = "I deploy Kuberneetes and chat with Filip on Tipwerk."
+        let personal = ["Kubernetes", "Kibodo", "Phillip"]
+        let input = "I deploy Kuberneetes and chat with Filip on Kibbodo."
         let result = VoiceVocabularyCorrector.apply(to: input, personalWords: personal, language: "en")
-        XCTAssertEqual(result, "I deploy Kubernetes and chat with Phillip on Tippwerk.")
+        XCTAssertEqual(result, "I deploy Kubernetes and chat with Phillip on Kibodo.")
     }
 }

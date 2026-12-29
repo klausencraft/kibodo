@@ -70,9 +70,9 @@ struct Theme: Equatable {
         // Catppuccin (MIT, Mocha / Latte).
         case ("catppuccin", true): return tinted(dark: true, key: 0x313244, special: 0x1E1E2E, pressed: 0x45475A, accent: 0xF4B8E4, label: 0xCDD6F4)
         case ("catppuccin", false): return tinted(dark: false, key: 0xEFF1F5, special: 0xCCD0DA, pressed: 0xDCE0E8, accent: 0x8839EF, label: 0x4C4F69)
-        // Tippwerk signature palettes: graphite with signal orange, near-black with mint.
-        case ("tippwerk", true): return tinted(dark: true, key: 0x2C3035, special: 0x1F2226, pressed: 0x41474E, accent: 0xFF6A2B, label: 0xE9ECEF, accentKeys: true)
-        case ("tippwerk", false): return tinted(dark: false, key: 0xF7F8F9, special: 0xC6CBD1, pressed: 0xE1E4E8, accent: 0xE0531A, label: 0x1B1E21, accentKeys: true)
+        // Kibodo signature palettes: graphite with signal orange, near-black with mint.
+        case ("kibodo", true): return tinted(dark: true, key: 0x2C3035, special: 0x1F2226, pressed: 0x41474E, accent: 0xFF6A2B, label: 0xE9ECEF, accentKeys: true)
+        case ("kibodo", false): return tinted(dark: false, key: 0xF7F8F9, special: 0xC6CBD1, pressed: 0xE1E4E8, accent: 0xE0531A, label: 0x1B1E21, accentKeys: true)
         case ("wortlaut", true): return tinted(dark: true, key: 0x232C29, special: 0x18201E, pressed: 0x35423D, accent: 0x4FD1A5, label: 0xE6F2EE, accentKeys: true)
         case ("wortlaut", false): return tinted(dark: false, key: 0xF3FAF7, special: 0xBAD2C8, pressed: 0xDAECE5, accent: 0x13805E, label: 0x0E1A16, accentKeys: true)
         default: return systemTheme(dark: isDark)

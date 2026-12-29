@@ -11,6 +11,9 @@ struct LicensesView: View {
     }
 
     private static let items: [Item] = [
+        Item(name: "Tippwerk", license: "Apache License 2.0",
+             detail: "The open-source keyboard Kibodo is based on.",
+             url: "https://github.com/tippwerk/tippwerk-app"),
         Item(name: "AOSP LatinIME", license: "Apache License 2.0",
              detail: "C++ dictionary, typo-correction and learning engine plus base dictionaries (Android Open Source Project).",
              url: "https://android.googlesource.com/platform/packages/inputmethods/LatinIME"),
@@ -18,7 +21,7 @@ struct LicensesView: View {
              detail: "Local on-device CPU inference for GGUF language models.",
              url: "https://github.com/ggml-org/llama.cpp"),
         Item(name: "FineWeb-2 (HuggingFaceFW/fineweb-2)", license: "ODC-By 1.0",
-             detail: "Web text corpus used to train Tippwerk’s German language model.",
+             detail: "Web text corpus used to train the German language model.",
              url: "https://huggingface.co/datasets/HuggingFaceFW/fineweb-2"),
         Item(name: "Wikipedia (wikimedia/wikipedia)", license: "CC BY-SA 4.0",
              detail: "German Wikipedia articles used as training data for the language model.",
@@ -45,7 +48,7 @@ struct LicensesView: View {
              detail: "Emoji categories and multilingual emoji search keywords.",
              url: "https://github.com/github/gemoji"),
         Item(name: "swipe.futo.org training dataset", license: "MIT License",
-             detail: "Open dataset of human swipe gestures used to train Tippwerk’s Core ML swipe model.",
+             detail: "Open dataset of human swipe gestures used to train the Core ML swipe model.",
              url: "https://huggingface.co/datasets/futo-org/swipe.futo.org"),
         Item(name: "Catppuccin", license: "MIT License",
              detail: "Color palette for the Catppuccin theme (Mocha & Latte).",

@@ -2,7 +2,7 @@
 """Copy the keyboard's typing log (App Group Library/TypingLog, see TypingRecorder) from a connected
 iPhone with a developer build installed into runs/typinglog/ (git-ignored: it contains what was typed).
 
-    python3 scripts/device_typinglog.py <device id or name> [--app build/.../Tippwerk.app] [--out runs/typinglog]
+    python3 scripts/device_typinglog.py <device id or name> [--app build/.../Kibodo.app] [--out runs/typinglog]
 
 Then: swift run -c release lmtest --log-eval runs/typinglog --lm <model.gguf>
 """
@@ -21,12 +21,12 @@ from pathlib import Path
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("device")
-    ap.add_argument("--app", help="built Tippwerk.app (for the bundle id)")
+    ap.add_argument("--app", help="built Kibodo.app (for the bundle id)")
     ap.add_argument("--out", default="runs/typinglog")
     a = ap.parse_args()
-    app = a.app or next(iter(sorted(glob.glob("build/*/Build/Products/Release-iphoneos/Tippwerk.app"))), None)
+    app = a.app or next(iter(sorted(glob.glob("build/*/Build/Products/Release-iphoneos/Kibodo.app"))), None)
     if not app:
-        sys.exit("no built Tippwerk.app found; pass --app")
+        sys.exit("no built Kibodo.app found; pass --app")
     with open(Path(app) / "Info.plist", "rb") as f:
         group = "group." + plistlib.load(f)["CFBundleIdentifier"]
     out = Path(a.out)

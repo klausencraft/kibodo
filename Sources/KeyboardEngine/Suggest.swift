@@ -269,7 +269,7 @@ public final class Suggester {
     /// Transformer LM for the primary language: re-ranks correction candidates by context and
     /// supplies next-word predictions. nil = dictionary only.
     public var languageModel: ContextLanguageModel?
-    /// Optional CoreML layout-agnostic neural swipe decoder (TippwerkSwipe). When nil, falls back
+    /// Optional CoreML layout-agnostic neural swipe decoder (KibodoSwipe). When nil, falls back
     /// automatically to the geometric elastic decoder.
     public var neuralSwipe: NeuralSwipeDecoder?
     /// Curated modern/umlaut swipe supplement words for `primary` (in-memory, mainly for tests).

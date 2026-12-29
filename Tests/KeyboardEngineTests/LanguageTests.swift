@@ -140,9 +140,9 @@ final class LanguageTests: XCTestCase {
     }
 
     func testGermanConfusablePairsWithLM() throws {
-        let lmPath = TestDicts.repoRoot.appendingPathComponent("models/open/de_tippwerk_q4_0_emb8.gguf").path
+        let lmPath = TestDicts.repoRoot.appendingPathComponent("models/open/de_kibodo_q4_0_emb8.gguf").path
         guard FileManager.default.fileExists(atPath: lmPath), let lm = TransformerLM(path: lmPath) else {
-            throw XCTSkip("de_tippwerk_q4_0_emb8.gguf not present")
+            throw XCTSkip("de_kibodo_q4_0_emb8.gguf not present")
         }
         let scale = 3.0
         let layout = PlacedLayout.place(Layouts.german(showGlobe: false), width: 402, rowHeight: 54)
@@ -179,22 +179,22 @@ final class LanguageTests: XCTestCase {
 
     func testBlockAndUnblockSuggestion() {
         let sug = Suggester(primary: TestDicts.de)
-        sug.personalWords = ["Tippwerkisch"]
+        sug.personalWords = ["Kibodoisch"]
         let logic = InputLogic(suggester: sug)
         let doc = FakeDoc()
-        for ch in "tippw" { logic.onCharacter(String(ch), in: doc) }
-        XCTAssertTrue(logic.suggestions.candidates.contains("Tippwerkisch"))
+        for ch in "kibod" { logic.onCharacter(String(ch), in: doc) }
+        XCTAssertTrue(logic.suggestions.candidates.contains("Kibodoisch"))
 
         // Blocking removes it immediately without losing the active composing word.
-        sug.blacklist.insert("tippwerkisch")
-        logic.removeBlockedSuggestion("Tippwerkisch", in: doc)
-        XCTAssertEqual(logic.composer.typedWord, "tippw")
-        XCTAssertFalse(logic.suggestions.candidates.contains("Tippwerkisch"))
+        sug.blacklist.insert("kibodoisch")
+        logic.removeBlockedSuggestion("Kibodoisch", in: doc)
+        XCTAssertEqual(logic.composer.typedWord, "kibod")
+        XCTAssertFalse(logic.suggestions.candidates.contains("Kibodoisch"))
 
         // Unblocking restores it cleanly.
-        sug.blacklist.remove("tippwerkisch")
+        sug.blacklist.remove("kibodoisch")
         logic.refreshSuggestions(in: doc)
-        XCTAssertTrue(logic.suggestions.candidates.contains("Tippwerkisch"))
+        XCTAssertTrue(logic.suggestions.candidates.contains("Kibodoisch"))
 
         // Blocking a real dictionary word ("brot" / "Brot") must mark it invalid when typed again
         // (so the strip shows it in quotes as unknown verbatim text and allows auto-correction),

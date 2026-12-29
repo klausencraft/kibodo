@@ -1,4 +1,4 @@
-name: Tippwerk
+name: Kibodo
 options:
   developmentLanguage: en
   deploymentTarget:
@@ -15,30 +15,30 @@ settings:
     CURRENT_PROJECT_VERSION: "1"
     TARGETED_DEVICE_FAMILY: "1"
 packages:
-  TippwerkCore:
+  KibodoCore:
     path: .
   # Voice input: Parakeet speech recognition on CoreML (app and keyboard).
   FluidAudio:
     url: https://github.com/FluidInference/FluidAudio
     revision: e0c6103bc87a88d25276cad491c86e757f58c865  # 0.18.4
 targets:
-  Tippwerk:
+  Kibodo:
     type: application
     platform: iOS
     sources:
       - App
       - Shared
     entitlements:
-      path: App/Tippwerk.entitlements
+      path: App/Kibodo.entitlements
       properties:
         com.apple.security.application-groups: [group.app.kibodo]
     dependencies:
-      - target: TippwerkExtension
+      - target: KibodoExtension
         embed: true
       - framework: vendor-bin/llama.xcframework
         embed: true
         link: false
-      - package: TippwerkCore
+      - package: KibodoCore
         product: LatinCore
       - package: FluidAudio
         product: FluidAudio
@@ -56,12 +56,12 @@ targets:
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         CFBundleURLTypes:
           - CFBundleURLName: $(APP_BUNDLE_ID)
-            CFBundleURLSchemes: [tippwerk]
+            CFBundleURLSchemes: [kibodo]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-  TippwerkExtension:
+  KibodoExtension:
     type: app-extension
     platform: iOS
     sources:
@@ -98,18 +98,18 @@ targets:
           if [ -f "$SRCROOT/Resources/de_modern_swipe.txt" ]; then
             cp "$SRCROOT/Resources/de_modern_swipe.txt" "$dest/"
           fi
-          # Transformer LMs: Tippwerk's own German model (scripts/train_tippwerk_lm.py)
+          # Transformer LMs: Kibodo's own German model (scripts/train_kibodo_lm.py)
           # & distilgpt2 (Apache 2.0, English)
-          if [ -f "$SRCROOT/models/open/de_tippwerk_q4_0_emb8.gguf" ]; then
-            cp "$SRCROOT/models/open/de_tippwerk_q4_0_emb8.gguf" "$dest/"
+          if [ -f "$SRCROOT/models/open/de_kibodo_q4_0_emb8.gguf" ]; then
+            cp "$SRCROOT/models/open/de_kibodo_q4_0_emb8.gguf" "$dest/"
           fi
           if [ -f "$SRCROOT/models/open/en_distilgpt2_q4_0.gguf" ]; then
             cp "$SRCROOT/models/open/en_distilgpt2_q4_0.gguf" "$dest/"
           fi
           # Own layout-agnostic CoreML neural swipe encoder (compiled to .mlmodelc for instant iOS load)
-          if [ -d "$SRCROOT/models/open/TippwerkSwipe.mlpackage" ]; then
-            rm -rf "$dest/TippwerkSwipe.mlmodelc"
-            xcrun coremlcompiler compile "$SRCROOT/models/open/TippwerkSwipe.mlpackage" "$dest"
+          if [ -d "$SRCROOT/models/open/KibodoSwipe.mlpackage" ]; then
+            rm -rf "$dest/KibodoSwipe.mlmodelc"
+            xcrun coremlcompiler compile "$SRCROOT/models/open/KibodoSwipe.mlpackage" "$dest"
           fi
         inputFiles:
           - $(SRCROOT)/vendor/aosp-latinime/java/res/raw/main_de.dict
@@ -132,9 +132,9 @@ targets:
           - $(SRCROOT)/Resources/ro_accents.txt
           - $(SRCROOT)/models/de_extended.dict
           - $(SRCROOT)/Resources/de_modern_swipe.txt
-          - $(SRCROOT)/models/open/de_tippwerk_q4_0_emb8.gguf
+          - $(SRCROOT)/models/open/de_kibodo_q4_0_emb8.gguf
           - $(SRCROOT)/models/open/en_distilgpt2_q4_0.gguf
-          - $(SRCROOT)/models/open/TippwerkSwipe.mlpackage/Data/com.apple.CoreML/weights/weight.bin
+          - $(SRCROOT)/models/open/KibodoSwipe.mlpackage/Data/com.apple.CoreML/weights/weight.bin
         outputFiles:
           - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/main_de.dict
           - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/main_en.dict
@@ -157,9 +157,9 @@ targets:
           - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/de_extended.dict
           - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/de_modern_swipe.txt
           - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/en_distilgpt2_q4_0.gguf
-          - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/TippwerkSwipe.mlmodelc/metadata.json
+          - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/KibodoSwipe.mlmodelc/metadata.json
     dependencies:
-      - package: TippwerkCore
+      - package: KibodoCore
         product: KeyboardEngine
       - package: FluidAudio
         product: FluidAudio
@@ -183,23 +183,23 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).keyboard
         APPLICATION_EXTENSION_API_ONLY: YES
-  TippwerkUITests:
+  KibodoUITests:
     type: bundle.ui-testing
     platform: iOS
     sources:
       - UITests
     dependencies:
-      - target: Tippwerk
+      - target: Kibodo
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).uitests
-        TEST_TARGET_NAME: Tippwerk
+        TEST_TARGET_NAME: Kibodo
         GENERATE_INFOPLIST_FILE: YES
 schemes:
-  Tippwerk:
+  Kibodo:
     build:
       targets:
-        Tippwerk: all
+        Kibodo: all
     test:
       targets:
-        - TippwerkUITests
+        - KibodoUITests

@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Builds an IPA for sideloading (build/ipa/Tippwerk.ipa) without an Apple account. It is ad-hoc
+# Builds an IPA for sideloading (build/ipa/Kibodo.ipa) without an Apple account. It is ad-hoc
 # signed with the entitlements (App Group), so AltStore, SideStore, Sideloadly and similar can
 # re-sign it with the user's Apple ID and keep app and keyboard sharing their settings.
 # Usage: scripts/build-unsigned-ipa.sh   (APP_BUNDLE_ID overrides the bundle ID)
@@ -32,6 +32,6 @@ find "$APP" -name "*.framework" -o -name "*.dylib" | while read -r f; do codesig
 codesign -f -s - --entitlements "$OUT/entitlements.plist" "$APP/PlugIns/${NAME}Extension.appex"
 codesign -f -s - --entitlements "$OUT/entitlements.plist" "$APP"
 
-(cd "$OUT" && zip -qry Tippwerk.ipa Payload)
+(cd "$OUT" && zip -qry Kibodo.ipa Payload)
 rm -rf "$OUT/Payload"
-ls -lh "$OUT/Tippwerk.ipa"
+ls -lh "$OUT/Kibodo.ipa"

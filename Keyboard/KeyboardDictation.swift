@@ -594,7 +594,7 @@ private final class WebCapture: NSObject, WKNavigationDelegate, WKUIDelegate, WK
         webView.isUserInteractionEnabled = false
         webView.alpha = 0.02
         host.addSubview(webView)
-        webView.loadHTMLString(Self.page, baseURL: URL(string: "https://keyboard.tippwerk.local/"))
+        webView.loadHTMLString(Self.page, baseURL: URL(string: "https://keyboard.kibodo.local/"))
     }
 
     func start() {

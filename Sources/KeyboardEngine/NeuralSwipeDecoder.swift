@@ -3,7 +3,7 @@ import Foundation
 
 /// Layout- and language-agnostic neural swipe decoder powered by Apple CoreML.
 ///
-/// Runs `TippwerkSwipe` (a compact ~1.5 MB FP16 Conformer-lite + Spatial-RBF CTC encoder) to
+/// Runs `KibodoSwipe` (a compact ~1.5 MB FP16 Conformer-lite + Spatial-RBF CTC encoder) to
 /// produce per-timestep log-probabilities over `[blank, key_0 ... key_{K-1}]` for ANY keyboard
 /// layout (DE QWERTZ with ä/ö/ü, EN QWERTY, FR AZERTY, ES, split keyboard, portrait/landscape,
 /// with or without number/arrow rows), then runs exact dictionary-constrained CTC prefix beam
@@ -1119,13 +1119,13 @@ public final class NeuralSwipeDecoder {
         return (info, sig)
     }
 
-    /// Deterministic disk cache URL in `Library/Caches/TippwerkSwipeTrie/` for a static `.dict` file.
+    /// Deterministic disk cache URL in `Library/Caches/KibodoSwipeTrie/` for a static `.dict` file.
     private static func diskCacheURL(dictPath: String, extraURL: URL?,
                                      keyCharsSig: UInt64, minProb: Int, maxWords: Int) -> URL? {
         guard let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else {
             return nil
         }
-        let dir = caches.appendingPathComponent("TippwerkSwipeTrie", isDirectory: true)
+        let dir = caches.appendingPathComponent("KibodoSwipeTrie", isDirectory: true)
         let fm = FileManager.default
         var h: UInt64 = 14695981039346656037
         @inline(__always) func mix(_ v: UInt64) { h = (h ^ v) &* 1099511628211 }

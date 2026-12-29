@@ -2,6 +2,8 @@
 
 Also listed in the app under "Licenses & sources".
 
+Kibodo started as a fork of [Tippwerk](https://github.com/tippwerk/tippwerk-app) (Apache 2.0).
+
 - [AOSP LatinIME](https://android.googlesource.com/platform/packages/inputmethods/LatinIME):
   C++ dictionary and learning engine and base dictionaries (Apache 2.0).
 - [llama.cpp / ggml](https://github.com/ggml-org/llama.cpp) (MIT) runs the language models.

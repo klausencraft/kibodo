@@ -1,8 +1,8 @@
 """
-Tippwerk LM training on Modal (modal.com).
+Kibodo LM training on Modal (modal.com).
 
 Data prep runs on cheap parallel CPU containers, training on one GPU; everything (tokenizer,
-token shards, checkpoints, metrics, GGUFs) lives in the Modal Volume `tippwerk-lm`, so every
+token shards, checkpoints, metrics, GGUFs) lives in the Modal Volume `kibodo-lm`, so every
 stage is resumable and GPU time is never spent waiting on Hugging Face downloads.
 
   # 1) Tokenizer + token shards + eval set (CPU only, parallel):
@@ -34,11 +34,11 @@ stage is resumable and GPU time is never spent waiting on Hugging Face downloads
 
   # 4) Fetch GGUFs + metrics into ./runs/<run>/ and compare locally:
   modal run scripts/modal_train.py --stage download --lang de --preset base
-  swift run -c release lmtest --eval runs/de-base/eval_de_chat.txt runs/de-base/de_tippwerk_base_q4_0_emb8.gguf
+  swift run -c release lmtest --eval runs/de-base/eval_de_chat.txt runs/de-base/de_kibodo_base_q4_0_emb8.gguf
 
 Optional: put a Hugging Face read token into a Modal secret to avoid anonymous rate limits:
   modal secret create huggingface HF_TOKEN=hf_...
-  TIPPWERK_HF_SECRET=huggingface modal run scripts/modal_train.py ...
+  KIBODO_HF_SECRET=huggingface modal run scripts/modal_train.py ...
 """
 
 from __future__ import annotations
@@ -51,22 +51,22 @@ import modal
 
 HERE = Path(__file__).resolve().parent
 VOL = "/vol"
-# Dialogue sources (train_tippwerk_lm.DIALOG_SOURCES) and their prepare parts.
+# Dialogue sources (train_kibodo_lm.DIALOG_SOURCES) and their prepare parts.
 DIALOG_PARTS = {
     "de": [("subs", 4), ("tatoeba", 1)],
     "en": [("subs", 4), ("tatoeba", 1)],
 }
 VOCAB = {"smoke": 8192, "small": 32768, "base": 32768, "large": 32768}
 
-_vol_name = os.environ.get("TIPPWERK_MODAL_VOLUME", "tippwerk-lm")
-app = modal.App("tippwerk-lm")
+_vol_name = os.environ.get("KIBODO_MODAL_VOLUME", "kibodo-lm")
+app = modal.App("kibodo-lm")
 vol = modal.Volume.from_name(_vol_name, create_if_missing=True)
 
 image = (
     modal.Image.debian_slim(python_version="3.12")
     .pip_install("torch", "numpy", "tokenizers", "datasets", "tqdm")
     .env({"TOKENIZERS_PARALLELISM": "true", "HF_HUB_DOWNLOAD_TIMEOUT": "60"})
-    .add_local_file(HERE / "train_tippwerk_lm.py", "/root/train_tippwerk_lm.py")
+    .add_local_file(HERE / "train_kibodo_lm.py", "/root/train_kibodo_lm.py")
     .add_local_file(HERE / "typo_noise.py", "/root/typo_noise.py")
 )
 
@@ -76,20 +76,20 @@ vllm_image = (
     .env({"HF_HUB_ENABLE_HF_TRANSFER": "1", "VLLM_WORKER_MULTIPROC_METHOD": "spawn"})
 )
 
-_hf_secret = os.environ.get("TIPPWERK_HF_SECRET", "huggingface")  # "" disables
+_hf_secret = os.environ.get("KIBODO_HF_SECRET", "huggingface")  # "" disables
 SECRETS = [modal.Secret.from_name(_hf_secret)] if _hf_secret else []
 
 
 def _run(argv: list[str]) -> None:
     sys.path.insert(0, "/root")
-    import train_tippwerk_lm as t
+    import train_kibodo_lm as t
 
     try:
         vol.reload()
     except Exception as e:  # files of a previous stage still open in this container; data is current anyway
         print(f"[modal] volume reload skipped: {e}", flush=True)
     t.ON_CHECKPOINT = vol.commit
-    print("$ train_tippwerk_lm.py " + " ".join(argv), flush=True)
+    print("$ train_kibodo_lm.py " + " ".join(argv), flush=True)
     try:
         t.main(argv)
     finally:
@@ -104,7 +104,7 @@ def tokenizer_job(argv: list[str]) -> None:
 @app.function(image=image, volumes={VOL: vol}, timeout=600)
 def plan_job(argv: list[str]) -> list[dict]:
     sys.path.insert(0, "/root")
-    import train_tippwerk_lm as t
+    import train_kibodo_lm as t
     import argparse
 
     ap = argparse.ArgumentParser()
@@ -370,7 +370,7 @@ def main(
     grad_accum: int = 4,
     tokenizer_docs: int = 300_000,
     run: str = "",
-    extra: str = "",               # extra args passed through to train_tippwerk_lm.py
+    extra: str = "",               # extra args passed through to train_kibodo_lm.py
     wait: bool = False,            # train/finetune: block until done and download (default: spawn and return)
     typo_tokens: int = 150_000_000,
     synth_count: int = 35_000,     # synth-chat / chat-data: number of grounded everyday dialogues to generate
@@ -416,7 +416,7 @@ def main(
         list(typo_job.map([args + ["--part", str(i)] for i in range(16)], order_outputs=False))
         print(f"[typo] done: {data}/shards/{typo_key}.p*.bin")
 
-    if stage == "dialog-data":  # short dialogue lines (train_tippwerk_lm.DIALOG_SOURCES) for fine-tunes
+    if stage == "dialog-data":  # short dialogue lines (train_kibodo_lm.DIALOG_SOURCES) for fine-tunes
         jobs = []
         for key, parts in DIALOG_PARTS.get(lang, []):
             args = common + ["--out-dir", data, "--tokens", str(typo_tokens), "--mix", f"{key}=1",

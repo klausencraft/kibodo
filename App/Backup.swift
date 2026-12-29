@@ -12,8 +12,8 @@ import UniformTypeIdentifiers
 ///
 /// Settings-only JSON backups of earlier versions are still accepted.
 enum Backup {
-    static let format = "tippwerk-backup"
-    static let settingsFormat = "tippwerk-settings"
+    static let format = "kibodo-backup"
+    static let settingsFormat = "kibodo-settings"
     static let archiveType = UTType(filenameExtension: "aar", conformingTo: .data) ?? .data
 
     enum BackupError: LocalizedError {

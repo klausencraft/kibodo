@@ -267,12 +267,12 @@ final class SwipeBenchmarkTests: XCTestCase {
         let deLayout = PlacedLayout.place(Layouts.german(showGlobe: false), width: 402, rowHeight: 54)
         let enLayout = PlacedLayout.place(Layouts.qwerty(showGlobe: false), width: 402, rowHeight: 54)
 
-        let deLMPath = TestDicts.repoRoot.appendingPathComponent("models/open/de_tippwerk_q4_0_emb8.gguf").path
+        let deLMPath = TestDicts.repoRoot.appendingPathComponent("models/open/de_kibodo_q4_0_emb8.gguf").path
         let enLMPath = TestDicts.repoRoot.appendingPathComponent("models/open/en_distilgpt2_q4_0.gguf").path
         let deLM = FileManager.default.fileExists(atPath: deLMPath) ? TransformerLM(path: deLMPath) : nil
         let enLM = FileManager.default.fileExists(atPath: enLMPath) ? TransformerLM(path: enLMPath) : nil
 
-        let neuralURL = TestDicts.repoRoot.appendingPathComponent("models/open/TippwerkSwipe.mlpackage")
+        let neuralURL = TestDicts.repoRoot.appendingPathComponent("models/open/KibodoSwipe.mlpackage")
         let neural: NeuralSwipeDecoder? = FileManager.default.fileExists(atPath: neuralURL.path)
             ? NeuralSwipeDecoder(modelURL: neuralURL, computeUnits: .cpuOnly) : nil
 
@@ -418,9 +418,9 @@ final class SwipeBenchmarkTests: XCTestCase {
 
         let deLayout = PlacedLayout.place(Layouts.german(showGlobe: false), width: 402, rowHeight: 54)
         let enLayout = PlacedLayout.place(Layouts.qwerty(showGlobe: false), width: 402, rowHeight: 54)
-        let deLMPath = TestDicts.repoRoot.appendingPathComponent("models/open/de_tippwerk_q4_0_emb8.gguf").path
+        let deLMPath = TestDicts.repoRoot.appendingPathComponent("models/open/de_kibodo_q4_0_emb8.gguf").path
         let deLM = FileManager.default.fileExists(atPath: deLMPath) ? TransformerLM(path: deLMPath) : nil
-        let neuralURL = TestDicts.repoRoot.appendingPathComponent("models/open/TippwerkSwipe.mlpackage")
+        let neuralURL = TestDicts.repoRoot.appendingPathComponent("models/open/KibodoSwipe.mlpackage")
         let neural: NeuralSwipeDecoder? = FileManager.default.fileExists(atPath: neuralURL.path)
             ? NeuralSwipeDecoder(modelURL: neuralURL, computeUnits: .cpuOnly) : nil
 

@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct TippwerkApp: App {
+struct KibodoApp: App {
     init() {
         KeyboardSettings.migrateAutoCorrectStrengthIfNeeded()
         _ = DictationService.shared   // notes the microphone permission

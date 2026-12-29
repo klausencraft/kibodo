@@ -2,7 +2,7 @@ import Foundation
 
 /// Offline post-processor for dictated transcripts that restores the user's preferred spelling
 /// of personal words, names, and domain terms using exact matching, adjacent-word merging
-/// ("Tipp Werk" -> "Tippwerk"), and phonetic + edit-distance matching (Cologne Phonetics for
+/// ("Ki Bodo" -> "Kibodo"), and phonetic + edit-distance matching (Cologne Phonetics for
 /// German, consonant-skeleton phonetics for English).
 public enum VoiceVocabularyCorrector {
     /// Corrects `transcript` against `personalWords` (exact preferred casing preserved).
@@ -55,7 +55,7 @@ public enum VoiceVocabularyCorrector {
             words.append(WordSegment(raw: seg.text, isSpace: seg.isSpace))
         }
 
-        // Pass 1: adjacent-word merge ("Tipp Werk" -> "Tippwerk", "Tip Werk" -> "Tippwerk").
+        // Pass 1: adjacent-word merge ("Ki Bodo" -> "Kibodo", "Kib Odo" -> "Kibodo").
         var merged: [WordSegment] = []
         merged.reserveCapacity(words.count)
         var i = 0

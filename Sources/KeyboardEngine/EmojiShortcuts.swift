@@ -277,7 +277,7 @@ public enum EmojiShortcuts {
         return out
     }
 
-    /// Loads cached shortcuts from `Library/Caches/TippwerkEmojiShortcuts/` (~0.4 ms, ~0.2 MB RAM)
+    /// Loads cached shortcuts from `Library/Caches/KibodoEmojiShortcuts/` (~0.4 ms, ~0.2 MB RAM)
     /// or builds & caches them once from `resourceURL` (avoids 50 ms + 5 MB JSON decode on every
     /// cold keyboard launch).
     public static func loadCached(language: String, resourceURL: URL) -> [String: String] {
@@ -304,7 +304,7 @@ public enum EmojiShortcuts {
 
     private static func cacheFileURL(language: String, size: Int64, mtime: Int64) -> URL? {
         guard let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else { return nil }
-        let dir = caches.appendingPathComponent("TippwerkEmojiShortcuts", isDirectory: true)
+        let dir = caches.appendingPathComponent("KibodoEmojiShortcuts", isDirectory: true)
         return dir.appendingPathComponent("v1_\(language)_\(size)_\(mtime).tsv")
     }
 

@@ -8,14 +8,14 @@ Synthetic typing errors for German (QWERTZ) / English (QWERTY) — two uses:
    `taps` = per typed character the touch offset from the hit key's centre in key units
    ("dx,dy;dx,dy;…"), so the evaluation reproduces near-miss geometry, not just key centres.
 
-2) Correction training lines in the reserved-token format of train_tippwerk_lm.py
+2) Correction training lines in the reserved-token format of train_kibodo_lm.py
    (context, typed letters as <CHAR_*> tokens, then the intended word):
      python3 scripts/typo_noise.py train corpus.txt -o corrections.txt
    e.g. "Ich habe<XBU><CHAR_H><CHAR_S><CHAR_B><CHAR_E><XBC> habe<XEC>"
    (the truth keeps its leading space so it uses the model's normal word tokens).
    Usable as `--local-text corrections.txt` (the tokenizer maps the reserved tokens 1:1).
 
-Error model (per word, weights in KINDS): Gaussian touch noise on the real Tippwerk key grid,
+Error model (per word, weights in KINDS): Gaussian touch noise on the real Kibodo key grid,
 transposition, dropped letter, extra neighbour letter, umlaut/ß typed without (a/o/u/ss),
 noun typed lowercase, missing space (two words glued), space bar missed into the letter row
 above it (c v b n m), plus clean words to measure false corrections. `--kinds real` (training
@@ -249,7 +249,7 @@ def sentence_samples(kb: Keyboard, sentence: str, rng: random.Random, per_senten
 
 # Key mixes: instead of one <CHAR_*> per tap the keyboard can feed the model a weighted mix of the
 # <CHAR_*> embeddings of the keys near the touch point (Gaussian in key units). Shared by training
-# (train_tippwerk_lm.py prepare-typo with --typo-key typomix) and the keyboard (Suggester.keyMix).
+# (train_kibodo_lm.py prepare-typo with --typo-key typomix) and the keyboard (Suggester.keyMix).
 MIX_ALPHABET = "abcdefghijklmnopqrstuvwxyzäöüß"
 MIX_SIGMA = 0.4
 MIX_KEYS = 4

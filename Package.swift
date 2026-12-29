@@ -2,7 +2,7 @@
 import PackageDescription
 
 let package = Package(
-    name: "TippwerkCore",
+    name: "KibodoCore",
     platforms: [.iOS(.v17), .macOS(.v14)],
     products: [
         .library(name: "KeyboardEngine", targets: ["KeyboardEngine"]),
