@@ -1619,13 +1619,13 @@
         }
       }
     },
-    "Everything runs on your iPhone. The keyboard contains no network code.": {
+    "Everything runs on your iPhone. The keyboard never sends what you type.": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alles läuft auf deinem iPhone. Die Tastatur enthält keinen Netzwerkcode."
+            "value": "Alles läuft auf deinem iPhone. Die Tastatur verschickt nie, was du tippst."
           }
         }
       }
@@ -5189,13 +5189,13 @@
         }
       }
     },
-    "The keyboard contains no network code, so nothing you type can leave the device.": {
+    "The keyboard never sends what you type. Without Full Access, iOS also blocks it from the network.": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Tastatur enthält keinen Netzwerkcode, nichts von dem, was du tippst, kann das Gerät verlassen."
+            "value": "Die Tastatur verschickt nie, was du tippst. Ohne „Vollen Zugriff“ sperrt iOS ihr außerdem das Netzwerk."
           }
         }
       }

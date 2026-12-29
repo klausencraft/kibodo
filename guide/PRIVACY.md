@@ -45,12 +45,13 @@ traffic from an iPhone.
   normal backup. They therefore don't move to a new iPhone by themselves: use Backup in the app. The personal
   dictionary and settings are still in the iPhone's backup.
 - The keyboard's speech library is offline, and the recording page can't make requests.
-- FluidAudio and llama.cpp are pinned to exact contents, so a changed download fails the build.
+- FluidAudio, llama.cpp, the LatinIME source and the downloaded models are pinned to exact contents, so a changed download fails the build.
+- The setup screen claimed the keyboard has no network code. It does, inside FluidAudio; the text now says the
+  keyboard never sends what you type.
 - `scripts/check-privacy.sh` runs on every build and fails if our own code starts using the network.
 
 ## Still open
 
-- The LatinIME source and the German and English models are downloaded at build time without a fixed version.
 - Confirm on an iPhone, with a network monitor, that the keyboard makes no connections.
 - Removing FluidAudio from the keyboard would remove its last network-capable code. That becomes possible if
   dictation moves to Apple's own on-device recogniser.

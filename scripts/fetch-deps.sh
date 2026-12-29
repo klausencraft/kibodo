@@ -13,6 +13,8 @@ if [ ! -d vendor/aosp-latinime ]; then
   git clone --depth 1 --filter=blob:none --sparse \
     https://android.googlesource.com/platform/packages/inputmethods/LatinIME vendor/aosp-latinime
   git -C vendor/aosp-latinime sparse-checkout set native/jni/src java/res/raw
+  git -C vendor/aosp-latinime fetch --depth 1 --filter=blob:none origin 127336e9f29d69607eab55982324b210279ae8c5
+  git -C vendor/aosp-latinime checkout -q 127336e9f29d69607eab55982324b210279ae8c5
 fi
 
 if [ ! -d vendor-bin/llama.xcframework ]; then
@@ -36,6 +38,11 @@ if [ ! -f models/ro_kibodo.dict ]; then
   python3 -m pip install --quiet --target build/ro-data/python msgpack==1.1.2
   PYTHONPATH=build/ro-data/python python3 scripts/build_ro_dict.py --out models/ro_kibodo.dict
 fi
+
+shasum -a 256 -c - <<'SUMS'
+14e94e229ba51fce0f40cab8a7dcfec4085c183712898f8a14d2016478ff6d1b  models/de_extended.dict
+e0b415bd5df9241a2001ee99815aa5ea08e1cbd20507d98a32f363e29bc9b78a  models/open/en_distilgpt2_q4_0.gguf
+SUMS
 
 echo "LatinIME source: $(git -C vendor/aosp-latinime rev-parse HEAD)"
 shasum -a 256 models/*.dict models/open/*.gguf

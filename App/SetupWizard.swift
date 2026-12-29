@@ -228,7 +228,7 @@ private struct WelcomeStep: View {
                         .font(.title3).foregroundStyle(.secondary).multilineTextAlignment(.center)
                     VStack(alignment: .leading, spacing: 16) {
                         Feature(symbol: "lock.shield", title: "Private",
-                                text: "Everything runs on your iPhone. The keyboard contains no network code.")
+                                text: "Everything runs on your iPhone. The keyboard never sends what you type.")
                         Feature(symbol: "text.badge.checkmark", title: "Smart typing",
                                 text: "Autocorrect, suggestions and a language model that understands the sentence.")
                         Feature(symbol: "hand.draw", title: "Swipe typing",
@@ -321,7 +321,7 @@ private struct FullAccessInfo: View {
                 Label("Paste, copy and cut in the keyboard", systemImage: "doc.on.clipboard")
                 Label("Haptic feedback", systemImage: "iphone.radiowaves.left.and.right")
             }
-            Label("The keyboard contains no network code, so nothing you type can leave the device.",
+            Label("The keyboard never sends what you type. Without Full Access, iOS also blocks it from the network.",
                   systemImage: "lock.shield")
                 .font(.footnote).foregroundStyle(.secondary)
             PrimaryButton(title: "OK") { dismiss() }.padding(.top, 8)
