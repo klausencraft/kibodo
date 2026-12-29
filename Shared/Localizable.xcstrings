@@ -1542,13 +1542,13 @@
         }
       }
     },
-    "Enabled languages get a layout, dictionary and emoji suggestions. In the keyboard, tap the language key or touch and hold the space bar to switch. At least one language stays on.": {
+    "Enabled languages get a layout, dictionary and emoji suggestions. In the keyboard, tap the language key to switch. At least one language stays on.": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aktivierte Sprachen bekommen Layout, Wörterbuch und Emoji-Vorschläge. In der Tastatur: die Sprachtaste antippen oder die Leertaste gedrückt halten, um zu wechseln. Mindestens eine Sprache bleibt aktiv."
+            "value": "Aktivierte Sprachen bekommen Layout, Wörterbuch und Emoji-Vorschläge. In der Tastatur: zum Wechseln die Sprachtaste antippen. Mindestens eine Sprache bleibt aktiv."
           }
         }
       }
@@ -4881,13 +4881,13 @@
         }
       }
     },
-    "Swipe on the period key for “,”, “!” and “?”.": {
+    "Adds a period key next to the space bar; swipe on it for “,”, “!” and “?”.": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auf der Punkt-Taste wischen für „,“, „!“ und „?“."
+            "value": "Fügt eine Punkt-Taste neben der Leertaste hinzu; darauf wischen für „,“, „!“ und „?“."
           }
         }
       }

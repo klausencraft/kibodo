@@ -83,7 +83,7 @@ extension Layouts {
         }
     }
 
-    public static let defaultMoreKeySources: [MoreKeySource] = [.language, .numbers, .symbols, .actions]
+    public static let defaultMoreKeySources: [MoreKeySource] = [.language]
 
     /// Quick actions among a key's long-press alternatives ("Copy" on c): the action id behind a
     /// marker no one types. By position like the symbols, so they sit where the QWERTY shortcuts

@@ -81,20 +81,22 @@ struct Theme: Equatable {
 
     private static func systemTheme(dark isDark: Bool) -> Theme {
         if isDark {
+            // iOS 27's dark keyboard: every key the same flat grey.
             return Theme(key: UIColor(white: 0.27, alpha: 1),
-                         specialKey: UIColor(white: 0.20, alpha: 1),
+                         specialKey: UIColor(white: 0.27, alpha: 1),
                          keyPressed: UIColor(white: 0.40, alpha: 1),
                          label: .white,
                          secondaryLabel: UIColor(white: 0.65, alpha: 1),
                          accent: UIColor(red: 0.45, green: 0.62, blue: 1.0, alpha: 1),
-                         shadow: UIColor(white: 0, alpha: 0.5), isSystem: true)
+                         shadow: .clear, isSystem: true)
         }
+        // iOS 27's light keyboard: every key white and flat.
         return Theme(key: .white,
-                     specialKey: UIColor(red: 0.67, green: 0.69, blue: 0.73, alpha: 1),
-                     keyPressed: UIColor(white: 0.85, alpha: 1),
+                     specialKey: .white,
+                     keyPressed: UIColor(white: 0.89, alpha: 1),
                      label: .black,
                      secondaryLabel: UIColor(white: 0.35, alpha: 1),
                      accent: UIColor(red: 0.10, green: 0.35, blue: 0.85, alpha: 1),
-                     shadow: UIColor(white: 0, alpha: 0.3), isSystem: true)
+                     shadow: .clear, isSystem: true)
     }
 }

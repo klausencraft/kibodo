@@ -35,8 +35,12 @@
   modern extended German dictionary (1.34 M words). Language models for German (own) and English
   (DistilGPT-2). Multilingual typing is optional.
 - Per-language layouts: QWERTZ, QWERTY, AZERTY, Dvorak, Colemak, Colemak-DH and Workman.
-  Configurable long-press alternatives.
-- Number pad for number and phone fields. The return key follows the text field like the iOS 26
+  Long-press offers the accents (English and Romanian as on the iOS keyboard); digits, symbols and
+  quick actions can be added under Long Press → Key mapping.
+- Laid out like the iOS keyboard: 123, language key, emoji, space and return in the bottom row,
+  its own rows for email, URL, Twitter and web search fields, and the currency of the keyboard
+  language on the symbol pages.
+- Number and decimal pads like the iOS ones. The return key follows the text field like the iOS
   keyboard (→ go, › next, ↑ send, ✓ done, search).
 - Import your own dictionaries and GGUF language models, plus additional dictionaries per
   language next to the main one.
@@ -50,10 +54,10 @@
   actions appear.
 - Normal, one-handed and split keyboard (per orientation); resize by dragging in the keyboard
   or in the app.
-- Space-bar cursor control, a language key (or hold space) to switch language, swipe delete (swipe back
+- Space-bar cursor control (slide or hold), a language key to switch language, swipe delete (swipe back
   or tap ↺ in the suggestions to restore), swipe down on the suggestions to hide the keyboard. In login fields an AutoFill chip switches to the system
   keyboard.
-- Themes, dark mode first: System, Tippwerk (graphite and signal orange), Wortlaut (green-black
+- Themes: System (like iOS, the default), Kibodo (graphite and signal orange), Wortlaut (green-black
   and mint), Black, Catppuccin and more. Optionally the return key in the accent colour in every
   field. Key previews, haptics and sounds.
 - Custom themes: an editor for every key, label and accent colour (light and dark variant, live

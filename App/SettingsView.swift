@@ -183,7 +183,7 @@ struct LanguagesPage: View {
             } header: {
                 Text("Languages")
             } footer: {
-                Text("Enabled languages get a layout, dictionary and emoji suggestions. In the keyboard, tap the language key or touch and hold the space bar to switch. At least one language stays on.")
+                Text("Enabled languages get a layout, dictionary and emoji suggestions. In the keyboard, tap the language key to switch. At least one language stays on.")
             }
             Section {
                 ForEach(settingsLanguages.filter { enabledLanguages.contains($0.0) }, id: \.0) { id, name in
@@ -400,7 +400,7 @@ struct SizePage: View {
 struct LongPressPage: View {
     @AppStorage(K.keyHints.rawValue, store: store) private var keyHints = false
     @AppStorage(K.longPressDelay.rawValue, store: store) private var longPressDelay = 300
-    @AppStorage(K.spaceHold.rawValue, store: store) private var spaceHold = "language"
+    @AppStorage(K.spaceHold.rawValue, store: store) private var spaceHold = "cursor"
     @AppStorage(K.deleteHoldWords.rawValue, store: store) private var deleteHoldWords = true
 
     var body: some View {
@@ -647,7 +647,7 @@ struct SwipePage: View {
             Section {
                 Toggle("Quick period key", isOn: $quickPeriod)
             } footer: {
-                Text("Swipe on the period key for “,”, “!” and “?”.")
+                Text("Adds a period key next to the space bar; swipe on it for “,”, “!” and “?”.")
             }
         }
         .navigationTitle(SettingsPage.swipe.title)

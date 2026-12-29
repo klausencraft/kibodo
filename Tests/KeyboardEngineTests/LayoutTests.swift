@@ -30,13 +30,12 @@ final class LayoutTests: XCTestCase {
         }
     }
 
-    /// The language key sits after the emoji key, and only the space bar gets narrower.
+    /// 123, language, emoji, space, return: the language key comes before the emoji key.
     func testLanguageKey() {
         for base in [Layouts.qwerty(showGlobe: false), Layouts.symbols(showGlobe: false)] {
             let layout = Layouts.withLanguageKey(base)
             let bottom = layout.rows.last!.keys.map(\.action)
-            XCTAssertEqual(bottom.firstIndex(of: .language), bottom.firstIndex(of: .emoji)! + 1)
-            XCTAssertEqual(layout.rows.dropLast(), base.rows.dropLast())
+            XCTAssertEqual(bottom.firstIndex(of: .language), bottom.firstIndex(of: .emoji)! - 1)
             let before = PlacedLayout.place(base, width: 390, rowHeight: 54)
             let after = PlacedLayout.place(layout, width: 390, rowHeight: 54)
             func width(_ p: PlacedLayout, _ a: KeyAction) -> Double {
@@ -45,6 +44,48 @@ final class LayoutTests: XCTestCase {
             XCTAssertLessThan(width(after, .space), width(before, .space))
             XCTAssertEqual(width(after, .enter), width(before, .enter), accuracy: 0.01)
         }
+    }
+
+    /// The iOS keyboard's bottom rows: nothing but the space bar between emoji and return on plain
+    /// fields, and its address keys on email, URL, Twitter and web search fields. Every row stays
+    /// ten keys wide, with and without the language key.
+    func testFieldRows() {
+        func bottom(_ field: Layouts.Field, language: Bool, page: LayoutPage = .letters) -> [String] {
+            let base = page == .letters ? Layouts.qwerty(showGlobe: false) : Layouts.symbols(showGlobe: false)
+            var l = Layouts.withField(base, field, page: page)
+            if language { l = Layouts.withLanguageKey(l) }
+            XCTAssertLessThanOrEqual(l.rows.last!.keys.filter { $0.action != .space }.reduce(0) { $0 + $1.width }, 10.001)
+            return l.rows.last!.keys.map { k in
+                switch k.action {
+                case .character(let c): return c
+                case .symbols: return "123"
+                case .alphabet: return "ABC"
+                case .emoji: return "emoji"
+                case .language: return "lang"
+                case .space: return "space"
+                case .enter: return "return"
+                default: return "?"
+                }
+            }
+        }
+        XCTAssertEqual(bottom(.standard, language: false), ["123", "emoji", "space", "return"])
+        XCTAssertEqual(bottom(.standard, language: true), ["123", "lang", "emoji", "space", "return"])
+        XCTAssertEqual(bottom(.email, language: true), ["123", "lang", "emoji", "space", "@", ".", "return"])
+        XCTAssertEqual(bottom(.url, language: false), ["123", "emoji", ".", "/", ".com", "return"])
+        XCTAssertEqual(bottom(.url, language: true), ["123", "lang", "emoji", ".", "/", ".com", "return"])
+        XCTAssertEqual(bottom(.twitter, language: false), ["123", "emoji", "space", "@", "#"])
+        XCTAssertEqual(bottom(.twitter, language: true), ["123", "lang", "emoji", "space", "@", "#"])
+        XCTAssertEqual(bottom(.webSearch, language: false), ["123", "emoji", "space", ".", "return"])
+        XCTAssertEqual(bottom(.numbersAndPunctuation, language: false, page: .symbols), ["ABC", "space", "return"])
+    }
+
+    func testCurrencyFollowsLanguage() {
+        func r2(_ l: KeyboardLayout) -> KeySpec { l.rows[1].keys[6] }
+        XCTAssertEqual(r2(Layouts.symbols(showGlobe: false, language: "en")).action, .character("$"))
+        XCTAssertEqual(r2(Layouts.symbolsShift(showGlobe: false, language: "en")).action, .character("€"))
+        XCTAssertEqual(r2(Layouts.symbols(showGlobe: false, language: "ro")).action, .character("€"))
+        XCTAssertEqual(r2(Layouts.symbolsShift(showGlobe: false, language: "ro")).action, .character("$"))
+        XCTAssertEqual(r2(Layouts.symbols(showGlobe: false, language: "ro")).moreKeys, ["$", "£", "¥", "₩", "₽"])
     }
 
     func testEmojiKeyReplacesLanguageKey() {
@@ -69,8 +110,8 @@ final class LayoutTests: XCTestCase {
             "1 2 3 4 5 6 7 8 9 0", "- / : ; ( ) € & @ \"", "#+= . , ? ! ' ⌫"])
         XCTAssertEqual(chars(Layouts.symbolsShift(showGlobe: false)), [
             "[ ] { } # % ^ * + =", "_ \\ | ~ < > $ £ ¥ •", "123 . , ? ! ' ⌫"])
-        // Like iOS: no extra ", ." next to the space bar on the symbol pages.
-        let bottom = Layouts.symbols(showGlobe: false).rows.last!.keys.map(\.action)
+        // Like iOS: no ", ." next to the space bar.
+        let bottom = Layouts.german(showGlobe: false).rows.last!.keys.map(\.action)
         XCTAssertFalse(bottom.contains(.character(",")) || bottom.contains(.character(".")))
     }
 }
@@ -96,15 +137,19 @@ final class LayoutOptionTests: XCTestCase {
 }
 
 final class NumberPadTests: XCTestCase {
-    func testPadsAreFourByFourAndFullWidth() {
+    /// Like the iOS pads: three columns, letters under the digits, no return or space.
+    func testPadsAreThreeColumnsAndFullWidth() {
         for kind in [Layouts.NumberPad.number, .decimal, .phone] {
             let l = Layouts.numberPad(kind)
-            XCTAssertEqual(l.rows.map(\.keys.count), [4, 4, 4, 4])
+            XCTAssertEqual(l.rows.map(\.keys.count), [3, 3, 3, 3])
+            XCTAssertFalse(l.rows.flatMap(\.keys).contains { $0.action == .enter || $0.action == .space })
+            XCTAssertEqual(l.rows[0].keys[1].subtitle, "ABC")
             let placed = PlacedLayout.place(l, width: 400, rowHeight: 50)
-            let space = placed.keys.first { $0.spec.action == .space }!
-            let digit = placed.keys.first { $0.spec.action == .character("5") }!
-            XCTAssertEqual(space.frame.width, digit.frame.width, accuracy: 0.5)
+            XCTAssertEqual(Set(placed.keys.map { ($0.frame.width * 100).rounded() }).count, 1)
         }
+        XCTAssertEqual(Layouts.numberPad(.number).rows[3].keys[0].action, .blank)
+        XCTAssertEqual(Layouts.numberPad(.number, showGlobe: true).rows[3].keys[0].action, .nextKeyboard)
+        XCTAssertTrue(Layouts.numberPad(.decimal, showGlobe: true).rows[3].keys.contains { $0.action == .nextKeyboard })
         XCTAssertTrue(Layouts.numberPad(.decimal).rows[3].keys.contains { $0.action == .character(",") })
     }
 }
@@ -190,7 +235,7 @@ final class SplitLayoutTests: XCTestCase {
         XCTAssertEqual(letterRows(placed)[2].last!.frame.maxX, 794, accuracy: 0.01)
     }
 
-    /// The bottom row gets a space bar in each half; ?123, emoji and comma left, period and return right.
+    /// The bottom row gets a space bar in each half; 123 and emoji left, return right.
     func testSplitSpaceBarInEachHalf() {
         let placed = split(Layouts.german(showGlobe: false))
         let spaces = placed.keys.filter { $0.spec.action == .space }
@@ -198,9 +243,8 @@ final class SplitLayoutTests: XCTestCase {
         XCTAssertLessThan(spaces[0].frame.maxX, 400)
         XCTAssertGreaterThan(spaces[1].frame.x, 400)
         let bottom = placed.keys.filter { $0.frame.y == spaces[0].frame.y }
-        XCTAssertEqual(bottom.filter { $0.frame.x < 400 }.map(\.spec.action),
-                       [.symbols, .emoji, .character(","), .space])
-        XCTAssertEqual(bottom.filter { $0.frame.x > 400 }.map(\.spec.action), [.space, .character("."), .enter])
+        XCTAssertEqual(bottom.filter { $0.frame.x < 400 }.map(\.spec.action), [.symbols, .emoji, .space])
+        XCTAssertEqual(bottom.filter { $0.frame.x > 400 }.map(\.spec.action), [.space, .enter])
         XCTAssertGreaterThanOrEqual(spaces.map(\.frame.width).min()!, 2 * placed.unitWidth - 6 - 0.01)
     }
 
