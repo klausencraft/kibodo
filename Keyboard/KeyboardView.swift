@@ -69,7 +69,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback {
     private let trail = CAShapeLayer()
     /// Swipe on backspace: points per step, nil = off. 16 per character, 32 per word.
     var deleteSwipeStep: CGFloat? = 16
-    var spaceLabel = "Deutsch" { didSet { if spaceLabel != oldValue { setNeedsDisplay() } } }
+    var spaceLabel = "English" { didSet { if spaceLabel != oldValue { setNeedsDisplay() } } }
     /// Dictionary key boosting: next-letter weights (0…1) that widen likely letters' touch areas.
     var keyBoost: [String: Double] = [:]
     var touchCalibrator: TouchOffsetCalibrator?

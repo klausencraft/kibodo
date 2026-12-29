@@ -63,7 +63,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
     private var enabledLanguages: [Language] {
         let ids = KeyboardSettings.defaults.stringArray(forKey: KeyboardSettings.Key.enabledLanguages.rawValue) ?? ["en"]
         let list = Language.allCases.filter { ids.contains($0.rawValue) }
-        return list.isEmpty ? [.de, .en] : list
+        return list.isEmpty ? [.en] : list
     }
 
     private let strip = SuggestionStripView()

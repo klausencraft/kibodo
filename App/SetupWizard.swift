@@ -224,7 +224,7 @@ private struct WelcomeStep: View {
                         .shadow(color: .black.opacity(0.25), radius: 12, y: 6)
                         .padding(.top, 64)
                     Text(verbatim: "Kibodo").font(.largeTitle.bold())
-                    Text("Offline-Tastatur mit lokaler KI für dein iPhone.")
+                    Text("An offline keyboard with on-device AI for your iPhone.")
                         .font(.title3).foregroundStyle(.secondary).multilineTextAlignment(.center)
                     VStack(alignment: .leading, spacing: 16) {
                         Feature(symbol: "lock.shield", title: "Private",

@@ -146,7 +146,7 @@ private let store = KeyboardSettings.defaults
 private typealias K = KeyboardSettings.Key
 
 /// Languages with a bundled dictionary (same list as the keyboard's `Language`).
-let settingsLanguages = [("de", "Deutsch"), ("en", "English"), ("es", "Español"), ("fr", "Français"),
+let settingsLanguages = [("en", "English"), ("de", "Deutsch"), ("es", "Español"), ("fr", "Français"),
                          ("it", "Italiano"), ("pt_br", "Português (BR)"), ("ro", "Română"), ("ru", "Русский")]
 
 struct LanguagesPage: View {
@@ -904,7 +904,7 @@ struct HelpPage: View {
                 NavigationLink("Open-Source Licenses & Sources") { LicensesView() }
             }
             Section {
-                Text("Kibodo läuft zu 100 % lokal auf deinem iPhone. Die Tastatur sendet nie, was du tippst. Ins Netz geht nur die App, um das Sprachmodell zu laden.")
+                Text("Kibodo runs entirely on your iPhone. The keyboard never sends what you type. Only the app goes online, to download the speech model.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }
