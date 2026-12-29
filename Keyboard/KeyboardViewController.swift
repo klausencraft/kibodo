@@ -336,7 +336,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
         } else {
             o.splitEdges = nil
         }
-        func percent(_ v: Double) -> String { "\(Int((v * 100).rounded())) %" }
+        func percent(_ v: Double) -> String { "\(Int((v * 100).rounded()))%" }
         var parts = ["\(String(localized: "Height")) \(percent(size.height))"]
         if mode != .off { parts.append("\(String(localized: "One-handed width")) \(percent(size.oneHandedWidth))") }
         if size.split { parts.append("\(String(localized: "Gap in the middle")) \(percent(size.splitGap))") }

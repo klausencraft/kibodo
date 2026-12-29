@@ -1432,7 +1432,7 @@
         }
       }
     },
-    "Downloading … %lld %%": {
+    "Downloading … %lld%%": {
       "extractionState": "manual",
       "localizations": {
         "de": {
@@ -6158,7 +6158,7 @@
         }
       }
     },
-    "100 % offline · Free and ad-free.": {
+    "100% offline · Free and ad-free.": {
       "extractionState": "manual",
       "localizations": {
         "de": {

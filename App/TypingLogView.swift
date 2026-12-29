@@ -148,7 +148,7 @@ struct PerformancePage: View {
                 LabeledContent("Slowest", value: Self.ms(v.last!))
                 if key == "space" {
                     let felt = v.filter { $0 >= 16 }.count
-                    LabeledContent("Noticeable (≥ 16 ms)", value: "\(felt)× (\(Int((Double(felt) / Double(v.count) * 100).rounded())) %)")
+                    LabeledContent("Noticeable (≥ 16 ms)", value: "\(felt)× (\(Int((Double(felt) / Double(v.count) * 100).rounded()))%)")
                 }
             }
         } header: {

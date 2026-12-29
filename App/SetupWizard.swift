@@ -241,7 +241,7 @@ private struct WelcomeStep: View {
             }
             VStack(spacing: 8) {
                 PrimaryButton(title: "Set Up", action: next)
-                Text("100 % offline · Free and ad-free.")
+                Text("100% offline · Free and ad-free.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
             .padding(.horizontal, 24).padding(.bottom, 16).padding(.top, 8)
