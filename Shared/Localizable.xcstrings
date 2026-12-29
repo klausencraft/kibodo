@@ -3286,7 +3286,7 @@
         }
       }
     },
-    "Offline-Tastatur mit lokaler KI für dein iPhone.": {
+    "An offline keyboard with on-device AI for your iPhone.": {
       "extractionState": "manual",
       "localizations": {
         "de": {
@@ -5343,7 +5343,7 @@
         }
       }
     },
-    "Kibodo läuft zu 100 % lokal auf deinem iPhone. Die Tastatur sendet nie, was du tippst. Ins Netz geht nur die App, um das Sprachmodell zu laden.": {
+    "Kibodo runs entirely on your iPhone. The keyboard never sends what you type. Only the app goes online, to download the speech model.": {
       "extractionState": "manual",
       "localizations": {
         "de": {
