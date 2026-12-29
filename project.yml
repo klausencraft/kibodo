@@ -176,7 +176,7 @@ targets:
           NSExtensionAttributes:
             IsASCIICapable: false
             PrefersRightToLeft: false
-            PrimaryLanguage: de-DE
+            PrimaryLanguage: mul
             RequestsOpenAccess: true
         NSMicrophoneUsageDescription: Kibodo records your voice for offline voice input. Speech is recognized on this iPhone.
     settings:
