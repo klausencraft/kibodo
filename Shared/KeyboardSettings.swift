@@ -9,7 +9,7 @@ struct KeyboardSettings {
     /// "ALTAppGroups" instead.
     static let appGroup: String = {
         let info = Bundle.main.infoDictionary ?? [:]
-        let declared = info["AppGroup"] as? String ?? "group.app.tippwerk"
+        let declared = info["AppGroup"] as? String ?? "group.app.kibodo"
         if let alt = info["ALTAppGroups"] as? [String], !alt.isEmpty {
             return alt.first { $0.hasPrefix(declared) } ?? alt[0]
         }

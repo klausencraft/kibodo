@@ -8,7 +8,7 @@ enum ThemeInfo {
 
     static let all: [(id: String, title: String, preview: [UInt32])] = [
         // proper names, the same in every language
-        ("tippwerk", "Kibodo", [0x2C3035, 0x1F2226, 0xFF6A2B]),
+        ("kibodo", "Kibodo", [0x2C3035, 0x1F2226, 0xFF6A2B]),
         ("system", String(localized: "System (like iOS)"), [0x454545, 0x333333, 0x739EFF]),
         ("wortlaut", "Wortlaut", [0x232C29, 0x18201E, 0x4FD1A5]),
         ("amoled", String(localized: "Black (in dark mode)"), [0x101010, 0x000000, 0x7FA8FF]),

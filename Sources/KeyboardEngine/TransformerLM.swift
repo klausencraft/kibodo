@@ -115,7 +115,7 @@ public final class TransformerLM: ContextLanguageModel {
         }
     }
 
-    /// Trained on key mixes (`tippwerk.key_mix_sigma`)? Override for experiments with other models.
+    /// Trained on key mixes (`kibodo.key_mix_sigma`)? Override for experiments with other models.
     public lazy var keyMixSigma: Float = lm_key_mix_sigma(handle)
 
     public func corrections(context: String, keyWeights: [[Float]], count: Int) -> [(word: String, probability: Float)] {
@@ -130,7 +130,7 @@ public final class TransformerLM: ContextLanguageModel {
         }
     }
 
-    /// Trained on words cut while typing (`tippwerk.completion`)?
+    /// Trained on words cut while typing (`kibodo.completion`)?
     public lazy var supportsCompletion: Bool = lm_supports_completion(handle) == 1
     private var completionKey = ""
     private var completionRequested = 0

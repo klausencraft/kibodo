@@ -2,7 +2,7 @@
 """Pull the keyboard's performance measurements (App Group key status.perfStats, see PerfStats.swift)
 from a connected iPhone with a developer build installed, and summarise them.
 
-    python3 scripts/device_perf.py <device id or name> [--app build/.../Tippwerk.app]
+    python3 scripts/device_perf.py <device id or name> [--app build/.../Kibodo.app]
 
 Only the perfStats entry is read; the rest of the App Group preferences (settings, learned words)
 stays in a temp dir that is deleted afterwards.
@@ -33,11 +33,11 @@ def summary(name: str, v: list[float]) -> str:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("device")
-    ap.add_argument("--app", help="built Tippwerk.app (for the bundle id)")
+    ap.add_argument("--app", help="built Kibodo.app (for the bundle id)")
     a = ap.parse_args()
-    app = a.app or next(iter(sorted(glob.glob("build/*/Build/Products/Release-iphoneos/Tippwerk.app"))), None)
+    app = a.app or next(iter(sorted(glob.glob("build/*/Build/Products/Release-iphoneos/Kibodo.app"))), None)
     if not app:
-        sys.exit("no built Tippwerk.app found; pass --app")
+        sys.exit("no built Kibodo.app found; pass --app")
     with open(Path(app) / "Info.plist", "rb") as f:
         bundle = plistlib.load(f)["CFBundleIdentifier"]
     group = f"group.{bundle}"

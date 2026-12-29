@@ -117,7 +117,7 @@ final class SmartTypingImprovementsTests: XCTestCase {
     }
 
     func testUndoLearningProtectsImmediatelyAndPersistsAfterTwoRejections() throws {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("tippwerk-undo-\(UUID().uuidString)")
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("kibodo-undo-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
 
@@ -218,15 +218,15 @@ final class SmartTypingImprovementsTests: XCTestCase {
         let p = placedGerman()
         let geom = p.makeGeometry(scale: 3)
         let s = Suggester(primary: TestDicts.de)
-        s.recordRecentWord("Tippwerk")
+        s.recordRecentWord("Kibodo")
 
-        // Prefix "Tipp" surfaces recently used "Tippwerk" early.
-        let pref = s.suggest(composer: composeWord("Tipp", on: p), prevWords: [],
+        // Prefix "Kibo" surfaces recently used "Kibodo" early.
+        let pref = s.suggest(composer: composeWord("Kibo", on: p), prevWords: [],
                              keyboard: geom, autoCorrectEnabled: true)
-        XCTAssertTrue(pref.candidates.prefix(3).contains("Tippwerk"), "candidates=\(pref.candidates)")
+        XCTAssertTrue(pref.candidates.prefix(3).contains("Kibodo"), "candidates=\(pref.candidates)")
 
-        // Typing "Tippwerk" again is recognized & not auto-corrected away.
-        let full = s.suggest(composer: composeWord("Tippwerk", on: p), prevWords: [],
+        // Typing "Kibodo" again is recognized & not auto-corrected away.
+        let full = s.suggest(composer: composeWord("Kibodo", on: p), prevWords: [],
                              keyboard: geom, autoCorrectEnabled: true)
         XCTAssertTrue(full.isTypedWordValid)
         XCTAssertTrue(full.isTypedWordRecognized)

@@ -4,7 +4,7 @@ import XCTest
 /// Context re-ranking + next-word predictions with the real transformer models.
 final class TransformerLMTests: XCTestCase {
     static let root = TestDicts.repoRoot
-    static let de: TransformerLM? = TransformerLM(path: root.appendingPathComponent("models/open/de_tippwerk_q4_0_emb8.gguf").path)
+    static let de: TransformerLM? = TransformerLM(path: root.appendingPathComponent("models/open/de_kibodo_q4_0_emb8.gguf").path)
     static let en: TransformerLM? = TransformerLM(path: root.appendingPathComponent("models/open/en_distilgpt2_q4_0.gguf").path)
 
     /// Skips cleanly without the downloaded German model (a skip thrown inside XCTAssert counts as

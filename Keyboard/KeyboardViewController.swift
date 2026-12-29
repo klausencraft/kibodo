@@ -2,7 +2,7 @@ import UIKit
 import KeyboardEngine
 import os
 
-let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "app.tippwerk", category: "kb")
+let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "app.kibodo", category: "kb")
 
 /// UITextDocumentProxy as the engine's TextDocument.
 final class ProxyDocument: TextDocument {
@@ -49,10 +49,10 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
         /// Optional bundled extended dictionary (mmapped alongside `main_<lang>.dict`).
         var extendedDictFile: String? { self == .de ? "de_extended" : nil }
         /// Bundled open-license transformer LM (GGUF), if there is one for this language. German:
-        /// Tippwerk's own model (scripts/train_tippwerk_lm.py).
+        /// Kibodo's own model (scripts/train_kibodo_lm.py).
         var modelFile: String? {
             switch self {
-            case .de: "de_tippwerk_q4_0_emb8"
+            case .de: "de_kibodo_q4_0_emb8"
             case .en: "en_distilgpt2_q4_0"
             default: nil
             }
@@ -1612,9 +1612,9 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
         UIView.animate(withDuration: 0.3, delay: 1.6, options: []) { t.alpha = 0 } completion: { _ in t.removeFromSuperview() }
     }
 
-    /// Opens the Tippwerk app via its URL scheme. Walks the responder chain first (App-Store-safe),
+    /// Opens the Kibodo app via its URL scheme. Walks the responder chain first (App-Store-safe),
     /// then falls back to `extensionContext?.open(_:)`.
-    private func openContainerApp(_ url: URL = URL(string: "tippwerk://settings")!) {
+    private func openContainerApp(_ url: URL = URL(string: "kibodo://settings")!) {
         let selector = sel_registerName("openURL:options:completionHandler:")
         typealias Open = @convention(c) (AnyObject, Selector, URL, NSDictionary, ((Bool) -> Void)?) -> Void
         var responder: UIResponder? = self
@@ -1847,8 +1847,8 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
     /// the very first swipe has zero cold-start stall.
     private func loadNeuralSwipeIfNeeded() {
         guard gestureTypingSetting, !neuralSwipeLoaded,
-              let url = Bundle.main.url(forResource: "TippwerkSwipe", withExtension: "mlmodelc")
-                ?? Bundle.main.url(forResource: "TippwerkSwipe", withExtension: "mlpackage") else { return }
+              let url = Bundle.main.url(forResource: "KibodoSwipe", withExtension: "mlmodelc")
+                ?? Bundle.main.url(forResource: "KibodoSwipe", withExtension: "mlpackage") else { return }
         neuralSwipeLoaded = true
         let kb = logic.keyboard
         let lang = language

@@ -496,12 +496,12 @@ final class PersonalDictionaryTests: TypingTestCase {
     }
 
     func testPersonalWordIsValidAndCompleted() {
-        logic.suggester.personalWords = ["servus", "Tippwerkboard"]
+        logic.suggester.personalWords = ["servus", "Kibodoboard"]
         tap("ich sag servus ")
         XCTAssertEqual(doc.text, "Ich sag servus ")
         doc = FakeDoc(); logic.onExternalChange(in: doc)
-        tap("ich nutze tippwerkb")
-        XCTAssertTrue(logic.suggestions.candidates.contains("Tippwerkboard"), "\(logic.suggestions.candidates)")
+        tap("ich nutze kibodob")
+        XCTAssertTrue(logic.suggestions.candidates.contains("Kibodoboard"), "\(logic.suggestions.candidates)")
     }
 
     func testBlacklistedWordIsNeverSuggested() {

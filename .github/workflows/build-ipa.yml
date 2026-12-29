@@ -1,7 +1,7 @@
 name: IPA and AltStore source
 
 # Every push to main: tests and an IPA as a workflow artifact.
-# Tags (v*): a GitHub release with Tippwerk.ipa, then the AltStore/SideStore source on GitHub Pages
+# Tags (v*): a GitHub release with Kibodo.ipa, then the AltStore/SideStore source on GitHub Pages
 # (https://<owner>.github.io/<repo>/apps.json). Free for public repositories.
 # One-time setup: Settings → Pages → Source: "GitHub Actions".
 on:
@@ -44,7 +44,7 @@ jobs:
 
       - name: Network symbols in the built app (for information)
         run: |
-          find build/ipa/dd/Build/Products/Release-iphoneos/Tippwerk.app -type f | while read -r f; do
+          find build/ipa/dd/Build/Products/Release-iphoneos/Kibodo.app -type f | while read -r f; do
             file "$f" | grep -q Mach-O || continue
             echo "== $f"
             nm -u "$f" | grep -E '_(socket|connect|getaddrinfo|sendto|dlopen|nw_.*|CFSocket.*|CFStream.*|OBJC_CLASS_._(NSURLSession.*|WK.*|NW.*|CK.*))$' || echo "none"
@@ -52,17 +52,17 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Tippwerk-ipa
-          path: build/ipa/Tippwerk.ipa
+          name: Kibodo-ipa
+          path: build/ipa/Kibodo.ipa
 
       - name: Release
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          version=$(unzip -p build/ipa/Tippwerk.ipa Payload/Tippwerk.app/Info.plist | plutil -extract CFBundleShortVersionString raw -)
+          version=$(unzip -p build/ipa/Kibodo.ipa Payload/Kibodo.app/Info.plist | plutil -extract CFBundleShortVersionString raw -)
           [[ "v$version" == "$GITHUB_REF_NAME" ]] || { echo "Tag $GITHUB_REF_NAME does not match app version $version (MARKETING_VERSION in project.yml)"; exit 1; }
-          gh release create "$GITHUB_REF_NAME" build/ipa/Tippwerk.ipa --generate-notes --title "Tippwerk $version"
+          gh release create "$GITHUB_REF_NAME" build/ipa/Kibodo.ipa --generate-notes --title "Kibodo $version"
 
       - name: AltStore source
         if: startsWith(github.ref, 'refs/tags/v')

@@ -1,6 +1,6 @@
 // Corpus evaluation: `lmtest --eval sentences.txt model.gguf [--limit N]`
 // Measures what the suggestion bar actually shows (lm_predict_next) on held-out sentences, so
-// models with different tokenizers (GerPT2 vs. Tippwerk LMs) are compared on equal terms.
+// models with different tokenizers (GerPT2 vs. Kibodo LMs) are compared on equal terms.
 import Foundation
 import LatinLM
 

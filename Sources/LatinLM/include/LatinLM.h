@@ -36,7 +36,7 @@ int lm_predict_next(LMModel *model, const char *context, LMResult *outResults, i
 int lm_score_words(LMModel *model, const char *context, const char *const *words, int count,
         float *outLogProbs);
 
-/// 1 if the model was trained for in-model correction (Tippwerk: `<XBU>`, `<CHAR_*>`, `<XBC>`,
+/// 1 if the model was trained for in-model correction (Kibodo: `<XBU>`, `<CHAR_*>`, `<XBC>`,
 /// `<XEC>` tokens, scripts/typo_noise.py), else 0.
 int lm_supports_correction(LMModel *model);
 

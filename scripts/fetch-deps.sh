@@ -1,5 +1,5 @@
 #!/bin/sh
-# Fetches all open-source build dependencies for Tippwerk:
+# Fetches all open-source build dependencies for Kibodo:
 # - AOSP LatinIME C++ core & dictionaries (Apache 2.0)
 # - Prebuilt llama.cpp xcframework (MIT)
 # - Helium314 modern German extended dictionary (CC BY 4.0)

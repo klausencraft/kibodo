@@ -187,7 +187,7 @@ enum Dictation {
     static var modelReady: Bool { activeModel != nil }
 
     /// Opened by the keyboard when the model or the microphone permission is missing.
-    static let settingsURL = URL(string: "tippwerk://voice")!
+    static let settingsURL = URL(string: "kibodo://voice")!
 
     /// Appends a line to `Library/dictation.log` in the App Group (memory and timings on the
     /// device; Library so `devicectl device copy from` may read it). The time and memory are

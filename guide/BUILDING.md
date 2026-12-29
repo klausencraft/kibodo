@@ -1,24 +1,24 @@
-# Building Tippwerk
+# Building Kibodo
 
 Requirements: Xcode 26 or newer, [XcodeGen](https://github.com/yonaskolb/XcodeGen), and an Apple
 Developer account (a free one works, but its apps expire after 7 days).
 
 ```sh
-git clone https://github.com/tippwerk/tippwerk-app.git
-cd tippwerk-app
+git clone https://github.com/klausencraft/kibodo.git
+cd kibodo
 cp Config/Local.example.xcconfig Config/Local.xcconfig   # your team ID + bundle ID
 scripts/fetch-deps.sh            # AOSP LatinIME + dictionaries, llama.cpp, German extended dictionary, DistilGPT-2
 swift test                       # engine tests on macOS
 xcodegen generate
-open Tippwerk.xcodeproj          # pick your iPhone, Run
+open Kibodo.xcodeproj          # pick your iPhone, Run
 ```
 
 `Config/Local.xcconfig` is git-ignored. It sets the app's bundle ID (default `app.kibodo`); the
 keyboard becomes `<id>.keyboard` and the App Group `group.<id>`.
 
-The German language model (`models/open/de_tippwerk_q4_0_emb8.gguf`) and the swipe model
-(`models/open/TippwerkSwipe.mlpackage`) are not downloaded by `fetch-deps.sh`; they come from
-`scripts/train_tippwerk_lm.py` and `scripts/train_neural_swipe.py`. Without them the keyboard
+The German language model (`models/open/de_kibodo_q4_0_emb8.gguf`) and the swipe model
+(`models/open/KibodoSwipe.mlpackage`) are not downloaded by `fetch-deps.sh`; they come from
+`scripts/train_kibodo_lm.py` and `scripts/train_neural_swipe.py`. Without them the keyboard
 builds and works with dictionary autocorrect and the elastic swipe decoder.
 
 ## Releasing to TestFlight
@@ -46,11 +46,11 @@ Once, on a Mac where `ptf` works for another app:
 5. In App Store Connect, create the app with the bundle ID `app.kibodo`.
 6. `ptf --dry-run`.
 
-`scripts/testflight.sh` is the one from Tippwerk, which doesn't need `ptf`.
+`scripts/testflight.sh` comes from the original project and doesn't need `ptf`.
 
 ## Install without building (sideloading)
 
-`scripts/build-unsigned-ipa.sh` builds `build/ipa/Tippwerk.ipa`, ad-hoc signed with the App Group
+`scripts/build-unsigned-ipa.sh` builds `build/ipa/Kibodo.ipa`, ad-hoc signed with the App Group
 entitlement, so AltStore, SideStore or Sideloadly can re-sign it with your Apple ID and app and
 keyboard still share their settings. GitHub Actions (`.github/workflows/build-ipa.yml`) builds it
 on every push to `main`; a tag `vX.Y.Z` (matching `MARKETING_VERSION`) publishes a release and an

@@ -207,9 +207,9 @@ enum CustomThemeStore {
     }
 }
 
-/// Theme files for sharing: {"format": "tippwerk-theme", "version": 1, "name", "light", "dark"}.
+/// Theme files for sharing: {"format": "kibodo-theme", "version": 1, "name", "light", "dark"}.
 extension CustomTheme {
-    static let fileFormat = "tippwerk-theme"
+    static let fileFormat = "kibodo-theme"
 
     private struct File: Codable {
         var format: String

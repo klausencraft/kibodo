@@ -1,14 +1,14 @@
 import XCTest
 @testable import KeyboardEngine
 
-/// In-model correction with Tippwerk's own German model (models/open/de_tippwerk_q4_0_emb8.gguf,
+/// In-model correction with Kibodo's own German model (models/open/de_kibodo_q4_0_emb8.gguf,
 /// fine-tuned on scripts/typo_noise.py examples). Skipped when the model isn't downloaded.
 final class InModelCorrectionTests: XCTestCase {
     static let model: TransformerLM? = TransformerLM(
-        path: TestDicts.repoRoot.appendingPathComponent("models/open/de_tippwerk_q4_0_emb8.gguf").path)
+        path: TestDicts.repoRoot.appendingPathComponent("models/open/de_kibodo_q4_0_emb8.gguf").path)
 
     override func setUpWithError() throws {
-        guard let m = Self.model, m.supportsCorrection else { throw XCTSkip("Tippwerk correction model missing") }
+        guard let m = Self.model, m.supportsCorrection else { throw XCTSkip("Kibodo correction model missing") }
     }
 
     /// Taps at the key centres; `slip` moves the tap at position i 45% of the way toward another key
@@ -95,7 +95,7 @@ final class InModelCorrectionTests: XCTestCase {
     }
 
     func testBaseModelWithoutFlagDoesNotCorrect() throws {
-        let base = TestDicts.repoRoot.appendingPathComponent("runs/de-base/de_tippwerk_base_q4_0_emb8.gguf").path
+        let base = TestDicts.repoRoot.appendingPathComponent("runs/de-base/de_kibodo_base_q4_0_emb8.gguf").path
         guard let m = TransformerLM(path: base) else { throw XCTSkip("base model missing") }
         XCTAssertFalse(m.supportsCorrection)
         XCTAssertTrue(m.corrections(context: "Ich", typed: "hsbe", count: 3).isEmpty)

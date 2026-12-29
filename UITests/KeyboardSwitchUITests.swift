@@ -23,8 +23,8 @@ final class KeyboardSwitchUITests: XCTestCase {
         return nil
     }
 
-    /// Our strip's action toggle ("Weiter" chevron) only exists on the Tippwerk keyboard.
-    func isTippwerk(_ app: XCUIApplication) -> Bool { app.buttons["Weiter"].exists }
+    /// Our strip's action toggle ("Weiter" chevron) only exists on the Kibodo keyboard.
+    func isKibodo(_ app: XCUIApplication) -> Bool { app.buttons["Weiter"].exists }
 
     func openField(_ app: XCUIApplication) -> XCUIElement {
         let field = app.textFields["E-Mail (kein Autocorrect)"]
@@ -38,12 +38,12 @@ final class KeyboardSwitchUITests: XCTestCase {
         app.launch()
         _ = openField(app)
         sleep(2)
-        for _ in 0..<4 where !isTippwerk(app) {
+        for _ in 0..<4 where !isKibodo(app) {
             globe(app)?.tap()
             sleep(2)
         }
-        XCTAssertTrue(isTippwerk(app))
-        // Fresh start with Tippwerk as the active keyboard; rapid shots catch strip flicker.
+        XCTAssertTrue(isKibodo(app))
+        // Fresh start with Kibodo as the active keyboard; rapid shots catch strip flicker.
         app.terminate()
         app = XCUIApplication()
         app.launch()
@@ -65,7 +65,7 @@ final class KeyboardSwitchUITests: XCTestCase {
         app.launch()
         let field = openField(app)
         sleep(2)
-        for _ in 0..<4 where !isTippwerk(app) { globe(app)?.tap(); sleep(2) }
+        for _ in 0..<4 where !isKibodo(app) { globe(app)?.tap(); sleep(2) }
         // Tap the middle suggestion twice (strip centre, 24 pt below the keyboard's top).
         let kb = app.buttons["Weiter"].frame
         let mid = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 220, dy: kb.midY))
@@ -95,7 +95,7 @@ final class KeyboardSwitchUITests: XCTestCase {
         app.launch()
         _ = openField(app)
         sleep(2)
-        for _ in 0..<4 where !isTippwerk(app) { globe(app)?.tap(); sleep(2) }
+        for _ in 0..<4 where !isKibodo(app) { globe(app)?.tap(); sleep(2) }
         let origin = app.coordinate(withNormalizedOffset: .zero)
         let strip = app.buttons["Weiter"].frame
         // Emoji key: second key of the bottom row (strip top + 47 strip + 4 + 3 rows of 54 + 22).
@@ -116,7 +116,7 @@ final class KeyboardSwitchUITests: XCTestCase {
         XCTAssertTrue(tv.waitForExistence(timeout: 10))
         tv.tap()
         sleep(2)
-        for _ in 0..<4 where !isTippwerk(app) { globe(app)?.tap(); sleep(2) }
+        for _ in 0..<4 where !isKibodo(app) { globe(app)?.tap(); sleep(2) }
         let origin = app.coordinate(withNormalizedOffset: .zero)
         let top = app.buttons["Weiter"].frame.minY + 51
         let kw = app.frame.width / 11
@@ -142,8 +142,8 @@ final class KeyboardSwitchUITests: XCTestCase {
         XCTAssertTrue(tv.waitForExistence(timeout: 10))
         tv.tap()
         sleep(2)
-        for _ in 0..<4 where !isTippwerk(app) { globe(app)?.tap(); sleep(2) }
-        XCTAssertTrue(isTippwerk(app))
+        for _ in 0..<4 where !isKibodo(app) { globe(app)?.tap(); sleep(2) }
+        XCTAssertTrue(isKibodo(app))
         let origin = app.coordinate(withNormalizedOffset: .zero)
         let stripTop = app.buttons["Weiter"].frame.minY
         let top = stripTop + 51
@@ -196,8 +196,8 @@ final class KeyboardSwitchUITests: XCTestCase {
         XCTAssertTrue(tv.waitForExistence(timeout: 10))
         tv.tap()
         sleep(2)
-        for _ in 0..<4 where !isTippwerk(app) { globe(app)?.tap(); sleep(2) }
-        XCTAssertTrue(isTippwerk(app))
+        for _ in 0..<4 where !isKibodo(app) { globe(app)?.tap(); sleep(2) }
+        XCTAssertTrue(isKibodo(app))
         let origin = app.coordinate(withNormalizedOffset: .zero)
         let stripTop = app.buttons["Weiter"].frame.minY
         let top = stripTop + 51

@@ -2,4 +2,4 @@
 // Team ID: developer.apple.com → Membership details (10 characters).
 DEVELOPMENT_TEAM = ABCDE12345
 // The app's bundle ID; the keyboard becomes <id>.keyboard, the App Group group.<id>.
-APP_BUNDLE_ID = com.yourname.tippwerk
+APP_BUNDLE_ID = com.yourname.kibodo

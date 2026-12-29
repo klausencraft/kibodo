@@ -18,7 +18,7 @@ public final class TypingRecorder {
     public var language = ""
 
     private var buffer: [String] = []
-    private let queue = DispatchQueue(label: "app.tippwerk.TypingRecorder", qos: .utility)
+    private let queue = DispatchQueue(label: "app.kibodo.TypingRecorder", qos: .utility)
     private var sessionStart = Date()
     private var lastLayout: [Int32] = []
     static let contextChars = 120

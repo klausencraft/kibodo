@@ -9,7 +9,7 @@ cd "${0:A:h}/.."
 BUILD_NO=$(date +%Y%m%d%H%M)
 OUT=build/testflight
 NAME=$(sed -n 's/^name: *//p' project.yml | head -1)
-TEAM=$(cat Config/Local.xcconfig Config/Local.tippwerk.xcconfig 2>/dev/null | sed -n 's/^DEVELOPMENT_TEAM *= *//p' | tail -1 | tr -d ' ')
+TEAM=$(cat Config/Local.xcconfig Config/Local.kibodo.xcconfig 2>/dev/null | sed -n 's/^DEVELOPMENT_TEAM *= *//p' | tail -1 | tr -d ' ')
 [[ -n "$TEAM" ]] || { echo "Set DEVELOPMENT_TEAM in Config/Local.xcconfig (see Config/Local.example.xcconfig)"; exit 1; }
 ARCHIVE=$OUT/$NAME.xcarchive
 
@@ -40,7 +40,7 @@ if ! xcodebuild -project "$NAME.xcodeproj" -scheme "$NAME" -configuration Releas
 fi
 grep -E "ARCHIVE SUCCEEDED" "$OUT/archive.log" || true
 
-BUNDLE_ID="${APP_BUNDLE_ID:-$(cat Config/Project.xcconfig Config/Local.xcconfig Config/Local.tippwerk.xcconfig 2>/dev/null | sed -n 's/^APP_BUNDLE_ID *= *//p' | tail -1 | tr -d ' ')}"
+BUNDLE_ID="${APP_BUNDLE_ID:-$(cat Config/Project.xcconfig Config/Local.xcconfig Config/Local.kibodo.xcconfig 2>/dev/null | sed -n 's/^APP_BUNDLE_ID *= *//p' | tail -1 | tr -d ' ')}"
 APP_PROFILE="${APP_PROVISIONING_PROFILE:-$NAME AppStore}"
 EXT_PROFILE="${EXT_PROVISIONING_PROFILE:-$NAME Keyboard AppStore}"
 

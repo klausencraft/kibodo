@@ -92,7 +92,7 @@ struct SetupStatus {
 
     /// The keyboard extension's bundle ID, from the embedded appex.
     static var extensionID: String? {
-        guard let url = Bundle.main.builtInPlugInsURL?.appendingPathComponent("TippwerkExtension.appex") else { return nil }
+        guard let url = Bundle.main.builtInPlugInsURL?.appendingPathComponent("KibodoExtension.appex") else { return nil }
         return Bundle(url: url)?.bundleIdentifier
     }
 
@@ -109,7 +109,7 @@ struct SetupStatus {
         return SetupStatus(keyboardEnabled: enabled, fullAccessSeen: enabled && seen)
     }
 
-    /// Whether Tippwerk is in the keyboard list. Checks both UIKit's live `activeInputModes` and
+    /// Whether Kibodo is in the keyboard list. Checks both UIKit's live `activeInputModes` and
     /// `AppleKeyboards` so a cold launch or fresh install never falsely looks disabled.
     private static func keyboardIsEnabled() -> Bool {
         guard let id = extensionID else { return false }
@@ -358,7 +358,7 @@ private struct MockSwitch: View {
     }
 }
 
-/// Settings › Tippwerk › Keyboards, with the rows to tap outlined.
+/// Settings › Kibodo › Keyboards, with the rows to tap outlined.
 private struct SettingsMockup: View {
     private let card = Color(uiColor: .secondarySystemGroupedBackground)
 
@@ -402,7 +402,7 @@ private struct SettingsMockup: View {
     }
 }
 
-/// The keyboard menu behind 🌐 (bottom left, below the keys on iPhones with Face ID), Tippwerk selected.
+/// The keyboard menu behind 🌐 (bottom left, below the keys on iPhones with Face ID), Kibodo selected.
 private struct GlobeMenuMockup: View {
     var body: some View {
         ZStack(alignment: .bottomLeading) {
@@ -577,7 +577,7 @@ private struct TryItStep: View {
     @FocusState private var focused: Bool
 
     var body: some View {
-        // No autofocus: the keyboard would cover the picture of how to switch to Tippwerk.
+        // No autofocus: the keyboard would cover the picture of how to switch to Kibodo.
         StepPage(symbol: "character.cursor.ibeam", title: "Try it out",
                  subtitle: "Tap the field below. If another keyboard shows up, touch and hold 🌐 at the bottom left and choose Kibodo.") {
             GlobeMenuMockup()

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Writes an AltStore / SideStore source (apps.json) for GitHub Pages.
 
-Every GitHub release with a Tippwerk.ipa asset becomes a version (newest first). The release tag
+Every GitHub release with a Kibodo.ipa asset becomes a version (newest first). The release tag
 is the version ("v0.4.0" -> "0.4.0") and must match the app's CFBundleShortVersionString.
 
 Usage: scripts/make-altstore-source.py <owner/repo> <output dir> [releases.json]
@@ -10,7 +10,7 @@ Without releases.json it asks the GitHub API via `gh`.
 import json, os, shutil, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ASSET = 'Tippwerk.ipa'
+ASSET = 'Kibodo.ipa'
 
 
 def main():
@@ -41,15 +41,15 @@ def main():
     versions.sort(key=lambda v: v['date'], reverse=True)
 
     source = {
-        'name': 'Tippwerk',
+        'name': 'Kibodo',
         'identifier': f'{app_id}.source',
         'subtitle': 'Offline keyboard for iOS',
-        'description': 'Tippwerk: a keyboard for iOS that runs entirely on the device.',
+        'description': 'Kibodo: a keyboard for iOS that runs entirely on the device.',
         'website': f'https://github.com/{repo}',
         'iconURL': f'{pages}/icon.png',
         'tintColor': '#FF6A2B',
         'apps': [{
-            'name': 'Tippwerk',
+            'name': 'Kibodo',
             'bundleIdentifier': app_id,
             'developerName': owner,
             'subtitle': 'Autocorrect, swipe and voice, all on the device',
@@ -74,9 +74,9 @@ def main():
     shutil.copy(os.path.join(ROOT, 'App/Assets.xcassets/AppIcon.appiconset/AppIcon.png'), os.path.join(out, 'icon.png'))
     with open(os.path.join(out, 'index.html'), 'w', encoding='utf-8') as f:
         f.write(f'''<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<title>Tippwerk</title>
+<title>Kibodo</title>
 <body style="font-family:-apple-system,sans-serif;max-width:40em;margin:3em auto;padding:0 1em">
-<img src="icon.png" width="96" style="border-radius:22px"><h1>Tippwerk</h1>
+<img src="icon.png" width="96" style="border-radius:22px"><h1>Kibodo</h1>
 <p>A keyboard for iOS that runs entirely on the device.</p>
 <p><a href="altstore://source?url={pages}/apps.json">Add to AltStore</a> ·
 <a href="sidestore://source?url={pages}/apps.json">Add to SideStore</a></p>

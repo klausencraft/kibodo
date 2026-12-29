@@ -166,7 +166,7 @@ struct LMModel {
     std::vector<llama_token> controlTokens;
     /// In-model correction tokens (all LLAMA_TOKEN_NULL when the model has none).
     llama_token xbu = LLAMA_TOKEN_NULL, xbc = LLAMA_TOKEN_NULL, xec = LLAMA_TOKEN_NULL;
-    /// Ends the typed letters of a word still being typed (`tippwerk.completion` models).
+    /// Ends the typed letters of a word still being typed (`kibodo.completion` models).
     llama_token partialMarker = LLAMA_TOKEN_NULL;
     std::map<std::string, llama_token> charTokens; // "A".."Z", "AE", "OE", "UE", "SS"
     /// Key mixes: input embeddings of the <CHAR_*> tokens in LM_MIX_ALPHABET order (empty if unavailable),
@@ -365,7 +365,7 @@ const char *const kMixLetterKeys[LM_MIX_LETTERS] = {
 /// Reads the <CHAR_*> rows of token_embd.weight straight from the GGUF (dequantized), for key mixes.
 void loadMixLetterEmbeddings(LMModel *m, const char *path) {
     char sigma[32] = {0};
-    if (llama_model_meta_val_str(m->model, "tippwerk.key_mix_sigma", sigma, sizeof(sigma)) > 0
+    if (llama_model_meta_val_str(m->model, "kibodo.key_mix_sigma", sigma, sizeof(sigma)) > 0
         || llama_model_meta_val_str(m->model, "klartyp.key_mix_sigma", sigma, sizeof(sigma)) > 0)
         m->keyMixSigma = static_cast<float>(std::atof(sigma));
     const int n = llama_model_n_embd(m->model);
@@ -474,10 +474,10 @@ extern "C" LMModel *lm_open_ex(const char *path, int useMmap, int /*nextWordOnly
     for (int i = 0; i < std::min(nVocab, 512); ++i) {
         if (llama_vocab_is_control(m->vocab, i)) m->controlTokens.push_back(i);
     }
-    // Correction-capable models: Tippwerk's (`tippwerk.correction`, or legacy `klartyp.correction`
-    // in previously exported Tippwerk GGUFs).
+    // Correction-capable models: Kibodo's (`kibodo.correction`, or legacy `klartyp.correction`
+    // in previously exported Kibodo GGUFs).
     char flag[16] = {0};
-    const bool supportsCorrection = (llama_model_meta_val_str(model, "tippwerk.correction", flag, sizeof(flag)) > 0
+    const bool supportsCorrection = (llama_model_meta_val_str(model, "kibodo.correction", flag, sizeof(flag)) > 0
             || llama_model_meta_val_str(model, "klartyp.correction", flag, sizeof(flag)) > 0)
         && std::strcmp(flag, "0") != 0;
     if (supportsCorrection) {
@@ -494,7 +494,7 @@ extern "C" LMModel *lm_open_ex(const char *path, int useMmap, int /*nextWordOnly
         m->xbc = find("<XBC>");
         m->xec = find("<XEC>");
         char completion[16] = {0};
-        if ((llama_model_meta_val_str(model, "tippwerk.completion", completion, sizeof(completion)) > 0
+        if ((llama_model_meta_val_str(model, "kibodo.completion", completion, sizeof(completion)) > 0
                 || llama_model_meta_val_str(model, "klartyp.completion", completion, sizeof(completion)) > 0)
             && std::strcmp(completion, "0") != 0) {
             m->partialMarker = find("<|reserved_0|>");

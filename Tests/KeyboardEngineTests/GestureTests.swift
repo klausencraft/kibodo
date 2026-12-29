@@ -126,14 +126,14 @@ final class GestureInputTests: TypingTestCase {
     }
 }
 
-/// CoreML layout-agnostic neural swipe decoder tests (runs whenever `models/open/TippwerkSwipe.mlpackage` exists).
+/// CoreML layout-agnostic neural swipe decoder tests (runs whenever `models/open/KibodoSwipe.mlpackage` exists).
 final class NeuralSwipeTests: XCTestCase {
     private let scale = 3.0
 
     private func loadDecoder() throws -> NeuralSwipeDecoder {
-        let url = TestDicts.repoRoot.appendingPathComponent("models/open/TippwerkSwipe.mlpackage")
+        let url = TestDicts.repoRoot.appendingPathComponent("models/open/KibodoSwipe.mlpackage")
         guard FileManager.default.fileExists(atPath: url.path) else {
-            throw XCTSkip("TippwerkSwipe.mlpackage not present")
+            throw XCTSkip("KibodoSwipe.mlpackage not present")
         }
         return try XCTUnwrap(NeuralSwipeDecoder(modelURL: url, computeUnits: .cpuOnly))
     }
@@ -212,7 +212,7 @@ final class NeuralSwipeTests: XCTestCase {
         let tmpDir = FileManager.default.temporaryDirectory.appendingPathComponent("swipe-cache-test-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: tmpDir) }
         let hist = try XCTUnwrap(LatinDictionary.openUserHistory(directory: tmpDir, locale: "de_DE"))
-        _ = hist.learn("Tippwerk", after: [], isValid: true)
+        _ = hist.learn("Kibodo", after: [], isValid: true)
 
         let sug = Suggester(primary: TestDicts.de)
         sug.userHistory = hist

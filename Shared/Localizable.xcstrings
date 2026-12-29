@@ -1,6 +1,17 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "The open-source keyboard Kibodo is based on.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Open-Source-Tastatur, auf der Kibodo aufbaut."
+          }
+        }
+      }
+    },
     "%@ (%@)": {
       "extractionState": "manual",
       "localizations": {
@@ -3396,13 +3407,13 @@
         }
       }
     },
-    "Open dataset of human swipe gestures used to train Kibodo’s Core ML swipe model.": {
+    "Open dataset of human swipe gestures used to train the Core ML swipe model.": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Offener Datensatz menschlicher Wischgesten, auf dem Kibodos Core-ML-Wischmodell trainiert wurde."
+            "value": "Offener Datensatz menschlicher Wischgesten, auf dem das Core-ML-Wischmodell trainiert wurde."
           }
         }
       }
@@ -5783,13 +5794,13 @@
         }
       }
     },
-    "Web text corpus used to train Kibodo’s German language model.": {
+    "Web text corpus used to train the German language model.": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Webtexte, mit denen Kibodos eigenes deutsches Sprachmodell trainiert wurde."
+            "value": "Webtexte, mit denen das deutsche Sprachmodell trainiert wurde."
           }
         }
       }

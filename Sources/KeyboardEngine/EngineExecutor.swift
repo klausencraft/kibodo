@@ -27,7 +27,7 @@ public final class EngineQueue: EngineExecutor {
     private let queue: DispatchQueue
     private let key = DispatchSpecificKey<Void>()
 
-    public init(label: String = "tippwerk.engine") {
+    public init(label: String = "kibodo.engine") {
         queue = DispatchQueue(label: label, qos: .userInitiated)
         queue.setSpecific(key: key, value: ())
     }

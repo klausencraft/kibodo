@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Train TippwerkNeuralSwipe v2: a compact (~4.3 MB FP32 CoreML, < 1 ms CPU), 100% layout- and
+Train KibodoNeuralSwipe v2: a compact (~4.3 MB FP32 CoreML, < 1 ms CPU), 100% layout- and
 language-agnostic neural swipe encoder trained with CTC loss on the MIT-licensed
 `futo-org/swipe.futo.org` human mobile swipe corpora (swipe-1 + swipe-2 informal + swipe-3 rare
 + swipe-4 hard confusables + swipe-5 multilingual) plus synthetic multilingual augmentation.
@@ -24,7 +24,7 @@ v2 Upgrades over v1:
 Usage:
   /tmp/swipe-ml-venv/bin/python scripts/train_neural_swipe.py \
       --data-dir /tmp/swipe-v2 \
-      --out-model models/open/TippwerkSwipe.mlpackage \
+      --out-model models/open/KibodoSwipe.mlpackage \
       --epochs 10
 """
 
@@ -498,7 +498,7 @@ def prepare_all_data(data_dir: Path):
 
 
 # ---------------------------------------------------------------------------
-# Model: TippwerkNeuralSwipe v2 (d=144, 5 Conformer-Lite blocks, 6 heads, ~1.1M params)
+# Model: KibodoNeuralSwipe v2 (d=144, 5 Conformer-Lite blocks, 6 heads, ~1.1M params)
 # ---------------------------------------------------------------------------
 
 class ConformerLiteBlock(nn.Module):
@@ -538,7 +538,7 @@ class ConformerLiteBlock(nn.Module):
         return x
 
 
-class TippwerkNeuralSwipe(nn.Module):
+class KibodoNeuralSwipe(nn.Module):
     def __init__(self, d_model: int = 144, n_layers: int = 5, n_heads: int = 6):
         super().__init__()
         self.d_model = d_model
@@ -843,9 +843,9 @@ def export_coreml(model: nn.Module, out_path: Path):
         compute_precision=ct.precision.FLOAT32,
         minimum_deployment_target=ct.target.iOS17,
     )
-    mlmodel.author = "Tippwerk"
+    mlmodel.author = "Kibodo"
     mlmodel.license = "MIT (trained on MIT-licensed swipe.futo.org dataset)"
-    mlmodel.short_description = "Tippwerk v2 layout-agnostic CTC neural swipe encoder (64-step geometry + dwell timing + arbitrary key coordinates)."
+    mlmodel.short_description = "Kibodo v2 layout-agnostic CTC neural swipe encoder (64-step geometry + dwell timing + arbitrary key coordinates)."
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     if out_path.exists():
@@ -859,8 +859,8 @@ def export_coreml(model: nn.Module, out_path: Path):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--data-dir", type=Path, default=Path("/tmp/swipe-v2"))
-    parser.add_argument("--out-model", type=Path, default=Path("models/open/TippwerkSwipe.mlpackage"))
-    parser.add_argument("--checkpoint", type=Path, default=Path("/tmp/swipe-v2/tippwerk_swipe_v2_best.pt"))
+    parser.add_argument("--out-model", type=Path, default=Path("models/open/KibodoSwipe.mlpackage"))
+    parser.add_argument("--checkpoint", type=Path, default=Path("/tmp/swipe-v2/kibodo_swipe_v2_best.pt"))
     parser.add_argument("--epochs", type=int, default=10)
     parser.add_argument("--batch-size", type=int, default=512)
     parser.add_argument("--lr", type=float, default=1.4e-3)
@@ -874,12 +874,12 @@ def main():
     device = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
     print(f"Using device: {device} (BF16 autocast, v2 10-ch timing+geometry)")
 
-    model = TippwerkNeuralSwipe(d_model=args.d_model, n_layers=args.layers, n_heads=args.heads).to(device)
+    model = KibodoNeuralSwipe(d_model=args.d_model, n_layers=args.layers, n_heads=args.heads).to(device)
     n_params = sum(p.numel() for p in model.parameters())
-    print(f"TippwerkNeuralSwipe v2 params: {n_params:,} (~{n_params * 4 / 1_048_576:.2f} MB FP32)")
+    print(f"KibodoNeuralSwipe v2 params: {n_params:,} (~{n_params * 4 / 1_048_576:.2f} MB FP32)")
 
     if args.dry_run:
-        export_coreml(model, Path("/tmp/test_tippwerk_swipe_v2.mlpackage"))
+        export_coreml(model, Path("/tmp/test_kibodo_swipe_v2.mlpackage"))
         return
 
     layouts, layout_names, z = prepare_all_data(args.data_dir)

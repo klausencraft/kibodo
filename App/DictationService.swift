@@ -3,7 +3,7 @@ import FluidAudio
 import os
 import SwiftUI
 
-private let log = Logger(subsystem: "app.tippwerk", category: "dictation")
+private let log = Logger(subsystem: "app.kibodo", category: "dictation")
 
 /// The app half of voice input (see `Dictation`): downloads the Parakeet speech model into the
 /// App Group and asks for microphone permission. The keyboard records and transcribes locally.

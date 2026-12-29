@@ -1,17 +1,17 @@
 <div align="center">
 
-<img src="art/readme/icon.png" width="96" alt="Tippwerk app icon">
+<img src="art/readme/icon.png" width="96" alt="Kibodo app icon">
 
-# Tippwerk
+# Kibodo
 
 **The iOS keyboard that keeps your words on your iPhone.**
 
 Autocorrect, swipe typing and voice input with on-device AI.<br>
 Free, open source and without ads.
 
-[**Try it in your browser**](https://tippwerk.github.io/#demo) · [Website](https://tippwerk.github.io) · [Features](guide/FEATURES.md) · [Build it](guide/BUILDING.md)
+[Features](guide/FEATURES.md) · [Build it](guide/BUILDING.md)
 
-<img src="art/readme/hero.png" width="100%" alt="Tippwerk correcting “tomorrwo” to “tomorrow”, with two more colour themes behind it"><br><br>
+<img src="art/readme/hero.png" width="100%" alt="Kibodo correcting “tomorrwo” to “tomorrow”, with two more colour themes behind it"><br><br>
 
 </div>
 
@@ -72,10 +72,10 @@ You need a Mac with Xcode 26, [XcodeGen](https://github.com/yonaskolb/XcodeGen) 
 Developer account (a free one works).
 
 ```sh
-git clone https://github.com/tippwerk/tippwerk-app.git && cd tippwerk-app
+git clone https://github.com/klausencraft/kibodo.git && cd kibodo
 cp Config/Local.example.xcconfig Config/Local.xcconfig   # your team ID + bundle ID
 scripts/fetch-deps.sh
-xcodegen generate && open Tippwerk.xcodeproj
+xcodegen generate && open Kibodo.xcodeproj
 ```
 
 Run it on your iPhone, then follow the setup in the app. The [build guide](guide/BUILDING.md) covers
@@ -84,6 +84,7 @@ sideloading, the AI models and the project structure.
 ## Credits
 
 Built on [AOSP LatinIME](https://android.googlesource.com/platform/packages/inputmethods/LatinIME),
-[llama.cpp](https://github.com/ggml-org/llama.cpp) and open data. See [all credits](guide/CREDITS.md).
+[llama.cpp](https://github.com/ggml-org/llama.cpp) and open data. Kibodo started as a fork of
+[Tippwerk](https://github.com/tippwerk/tippwerk-app) (Apache License 2.0). See [all credits](guide/CREDITS.md).
 
 Licensed under the [Apache License 2.0](LICENSE.md).

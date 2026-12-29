@@ -177,7 +177,7 @@ lm_close(model)
 
 func runBenchmark(modelPath: String) {
     print("==========================================")
-    print("Tippwerk DE Keyboard LM Benchmark")
+    print("Kibodo DE Keyboard LM Benchmark")
     print("Model: \((modelPath as NSString).lastPathComponent)")
     print("==========================================")
     let memBefore = memory()

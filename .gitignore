@@ -12,7 +12,7 @@ models/futo-swipe/
 
 # Personal / local only
 Config/Local.xcconfig
-Config/Local.tippwerk.xcconfig
+Config/Local.kibodo.xcconfig
 Config/Local.klartyp.xcconfig
 docs/
 scripts/publish-ipa.sh
