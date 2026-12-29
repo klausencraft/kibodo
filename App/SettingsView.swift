@@ -904,7 +904,7 @@ struct HelpPage: View {
                 NavigationLink("Open-Source Licenses & Sources") { LicensesView() }
             }
             Section {
-                Text("Kibodo läuft zu 100 % lokal auf deinem iPhone. Die Tastatur enthält keinen Netzwerkcode – nichts, was du tippst, verlässt dein Gerät.")
+                Text("Kibodo läuft zu 100 % lokal auf deinem iPhone. Die Tastatur sendet nie, was du tippst. Ins Netz geht nur die App, um das Sprachmodell zu laden.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }

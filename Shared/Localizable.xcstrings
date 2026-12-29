@@ -1174,7 +1174,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Standard ist Tippwerks Layout der Sprache (Deutsch: QWERTZ mit Umlauten, Französisch: AZERTY). Akzente der Sprache bleiben bei jedem Layout auf langem Druck."
+            "value": "Standard ist Kibodos Layout der Sprache (Deutsch: QWERTZ mit Umlauten, Französisch: AZERTY). Akzente der Sprache bleiben bei jedem Layout auf langem Druck."
           }
         }
       }
@@ -3391,7 +3391,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Offener Datensatz menschlicher Wischgesten, auf dem Tippwerks Core-ML-Wischmodell trainiert wurde."
+            "value": "Offener Datensatz menschlicher Wischgesten, auf dem Kibodos Core-ML-Wischmodell trainiert wurde."
           }
         }
       }
@@ -4722,7 +4722,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Speichert deine Tipps (Position auf jeder Taste), die getippten Wörter, Autokorrekturen, rückgängig gemachte Korrekturen und Swipes nur auf diesem iPhone, um Tippwerks Tippfehlerkorrektur an echtem Tippen zu messen und abzustimmen. Nichts wird gesendet; du entscheidest, was du exportierst. Pausiert in Passwort-, E-Mail-, URL-, Zahlen- und Telefonfeldern."
+            "value": "Speichert deine Tipps (Position auf jeder Taste), die getippten Wörter, Autokorrekturen, rückgängig gemachte Korrekturen und Swipes nur auf diesem iPhone, um Kibodos Tippfehlerkorrektur an echtem Tippen zu messen und abzustimmen. Nichts wird gesendet; du entscheidest, was du exportierst. Pausiert in Passwort-, E-Mail-, URL-, Zahlen- und Telefonfeldern."
           }
         }
       }
@@ -5343,13 +5343,13 @@
         }
       }
     },
-    "Kibodo läuft zu 100 % lokal auf deinem iPhone. Die Tastatur enthält keinen Netzwerkcode – nichts, was du tippst, verlässt dein Gerät.": {
+    "Kibodo läuft zu 100 % lokal auf deinem iPhone. Die Tastatur sendet nie, was du tippst. Ins Netz geht nur die App, um das Sprachmodell zu laden.": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kibodo läuft zu 100 % lokal auf deinem iPhone. Die Tastatur enthält keinen Netzwerkcode – nichts, was du tippst, verlässt dein Gerät."
+            "value": "Kibodo läuft zu 100 % lokal auf deinem iPhone. Die Tastatur sendet nie, was du tippst. Ins Netz geht nur die App, um das Sprachmodell zu laden."
           }
         }
       }
@@ -5360,7 +5360,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tippwerks lokale KI (Deutsch und Englisch) nutzt den Satzkontext für bessere Tippfehler-Korrektur, Groß-/Kleinschreibung und Nächstes-Wort-Vorschläge."
+            "value": "Kibodos lokale KI (Deutsch und Englisch) nutzt den Satzkontext für bessere Tippfehler-Korrektur, Groß-/Kleinschreibung und Nächstes-Wort-Vorschläge."
           }
         }
       }
@@ -5778,7 +5778,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Webtexte, mit denen Tippwerks eigenes deutsches Sprachmodell trainiert wurde."
+            "value": "Webtexte, mit denen Kibodos eigenes deutsches Sprachmodell trainiert wurde."
           }
         }
       }
