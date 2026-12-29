@@ -213,7 +213,7 @@ final class KeyboardDictation {
             Self.releaseAudioSession()
             Dictation.log("keyboard capture failed: \(message)")
             if message.hasPrefix("NotAllowedError") {
-                onEvent?(.failed(String(localized: "Allow the microphone in Tippwerk › Voice Input"), .openApp))
+                onEvent?(.failed(String(localized: "Allow the microphone in Kibodo › Voice Input"), .openApp))
             } else {
                 onEvent?(.failed(String(localized: "The microphone could not be started."), .retry))
             }

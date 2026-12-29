@@ -62,9 +62,9 @@ struct VoicePage: View {
                 Text("Microphone")
             } footer: {
                 if mic == .denied {
-                    Text("Voice input needs the microphone. Tap “Open Settings” and turn on Microphone for Tippwerk.")
+                    Text("Voice input needs the microphone. Tap “Open Settings” and turn on Microphone for Kibodo.")
                 } else if mic != .granted {
-                    Text("The keyboard records with Tippwerk’s microphone permission, so iOS asks here, once. Speech never leaves this iPhone.")
+                    Text("The keyboard records with Kibodo’s microphone permission, so iOS asks here, once. Speech never leaves this iPhone.")
                 }
             }
             if anyReady && mic == .granted && Dictation.isSupported {

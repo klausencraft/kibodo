@@ -162,7 +162,7 @@ final class VoicePanel: UIView {
             switch recovery {
             case .retry?: setDoneSymbol("arrow.clockwise", label: String(localized: "Try again"))
             case .openApp?:
-                setDoneSymbol("arrow.up.forward.app", label: String(localized: "Open Tippwerk"))
+                setDoneSymbol("arrow.up.forward.app", label: String(localized: "Open Kibodo"))
                 label.isUserInteractionEnabled = true
             case nil: done.isHidden = true
             }

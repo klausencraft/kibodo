@@ -31,7 +31,7 @@ targets:
     entitlements:
       path: App/Tippwerk.entitlements
       properties:
-        com.apple.security.application-groups: [group.$(APP_BUNDLE_ID)]
+        com.apple.security.application-groups: [group.app.kibodo]
     dependencies:
       - target: TippwerkExtension
         embed: true
@@ -45,13 +45,13 @@ targets:
     info:
       path: App/Info.plist
       properties:
-        CFBundleDisplayName: Tippwerk
+        CFBundleDisplayName: Kibodo
         AppGroup: group.$(APP_BUNDLE_ID)
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
         ITSAppUsesNonExemptEncryption: false
-        NSMicrophoneUsageDescription: Tippwerk records your voice for offline voice input. Speech is recognized on this iPhone.
+        NSMicrophoneUsageDescription: Kibodo records your voice for offline voice input. Speech is recognized on this iPhone.
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         CFBundleURLTypes:
@@ -70,7 +70,7 @@ targets:
     entitlements:
       path: Keyboard/Keyboard.entitlements
       properties:
-        com.apple.security.application-groups: [group.$(APP_BUNDLE_ID)]
+        com.apple.security.application-groups: [group.app.kibodo]
     postCompileScripts:
       # .dict would be treated as a plist by Xcode's resource phase -> copy verbatim instead.
       - name: Copy dictionaries and models
@@ -166,7 +166,7 @@ targets:
     info:
       path: Keyboard/Info.plist
       properties:
-        CFBundleDisplayName: Tippwerk
+        CFBundleDisplayName: Kibodo
         AppGroup: group.$(APP_BUNDLE_ID)
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
@@ -178,7 +178,7 @@ targets:
             PrefersRightToLeft: false
             PrimaryLanguage: de-DE
             RequestsOpenAccess: true
-        NSMicrophoneUsageDescription: Tippwerk records your voice for offline voice input. Speech is recognized on this iPhone.
+        NSMicrophoneUsageDescription: Kibodo records your voice for offline voice input. Speech is recognized on this iPhone.
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).keyboard

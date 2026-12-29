@@ -6,7 +6,7 @@
 set -euo pipefail
 cd "${0:A:h}/.."
 
-APP_ID=${APP_BUNDLE_ID:-app.tippwerk}
+APP_ID=${APP_BUNDLE_ID:-app.kibodo}
 NAME=$(sed -n 's/^name: *//p' project.yml | head -1)
 OUT=build/ipa
 rm -rf "$OUT"; mkdir -p "$OUT/Payload"

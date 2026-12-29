@@ -223,7 +223,7 @@ extension CustomTheme {
         case notATheme, newerVersion
         var errorDescription: String? {
             switch self {
-            case .notATheme: return String(localized: "This file is not a Tippwerk theme.")
+            case .notATheme: return String(localized: "This file is not a Kibodo theme.")
             case .newerVersion: return String(localized: "This theme is from a newer version of the app.")
             }
         }
@@ -239,7 +239,7 @@ extension CustomTheme {
     var fileName: String {
         let n = name.components(separatedBy: CharacterSet(charactersIn: "/\\:?*\"<>|")).joined(separator: "-")
             .trimmingCharacters(in: .whitespaces)
-        return n.isEmpty ? "Tippwerk-Design" : n
+        return n.isEmpty ? "Kibodo-Design" : n
     }
 
     /// Validates a theme file; the imported theme gets a new id.

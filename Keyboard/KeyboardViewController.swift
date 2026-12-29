@@ -1390,12 +1390,12 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
         guard Dictation.isSupported else { showToast(String(localized: "Voice input needs iOS 26")); return }
         guard hasFullAccess else { showToast(String(localized: "Voice input needs Full Access")); return }
         guard Dictation.modelReady else {
-            showToast(String(localized: "Download the speech model in Tippwerk"))
+            showToast(String(localized: "Download the speech model in Kibodo"))
             openContainerApp(Dictation.settingsURL)
             return
         }
         guard Dictation.microphoneAllowed else {
-            showToast(String(localized: "Allow the microphone in Tippwerk"))
+            showToast(String(localized: "Allow the microphone in Kibodo"))
             openContainerApp(Dictation.settingsURL)
             return
         }
