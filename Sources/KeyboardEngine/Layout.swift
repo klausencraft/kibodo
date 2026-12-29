@@ -14,6 +14,7 @@ public enum KeyAction: Equatable, Hashable {
     case nextKeyboard       // system globe (only when the host requires it)
     case quickAction        // Configurable action key left of the space bar
     case language           // Switches to the next enabled typing language
+    case blank              // Empty slot (the number pad's bottom left corner)
 }
 
 public struct KeySpec: Equatable {
@@ -24,9 +25,13 @@ public struct KeySpec: Equatable {
     public var width: Double
     /// Label-only keys without a keycap background (compact number row): label only.
     public var noBackground = false
+    /// Small caption under the label (the number pad's "ABC" under 2).
+    public var subtitle: String?
 
-    public init(_ action: KeyAction, moreKeys: [String] = [], width: Double = 1.0, noBackground: Bool = false) {
+    public init(_ action: KeyAction, moreKeys: [String] = [], width: Double = 1.0, noBackground: Bool = false,
+                subtitle: String? = nil) {
         self.action = action; self.moreKeys = moreKeys; self.width = width; self.noBackground = noBackground
+        self.subtitle = subtitle
     }
 
     public static func char(_ s: String, _ more: [String] = []) -> KeySpec { KeySpec(.character(s), moreKeys: more) }
@@ -79,13 +84,15 @@ public struct KeyboardLayout: Equatable {
         return l
     }
 
-    /// Quick period key: the period's long-press becomes the flick set `! , . ?`.
+    /// Quick period key (opt-in): a period next to the space bar whose long-press is the flick set
+    /// `! , . ?`.
     public func withQuickPeriod() -> KeyboardLayout {
         var l = self
-        for r in l.rows.indices {
-            for k in l.rows[r].keys.indices where l.rows[r].keys[k].action == .character(".")
-                && l.rows[r].keys.contains(where: { $0.action == .enter }) {
+        for r in l.rows.indices where l.rows[r].keys.contains(where: { $0.action == .enter }) {
+            if let k = l.rows[r].keys.firstIndex(where: { $0.action == .character(".") }) {
                 l.rows[r].keys[k].moreKeys = Layouts.quickPeriodKeys
+            } else if let space = l.rows[r].keys.firstIndex(where: { $0.action == .space }) {
+                l.rows[r].keys.insert(KeySpec(.character("."), moreKeys: Layouts.quickPeriodKeys), at: space + 1)
             }
         }
         return l
@@ -109,15 +116,17 @@ public enum Layouts {
         "y": ["ÿ"],
         "z": ["ž", "ź", "ż"],
     ]
+    /// The iOS keyboard's lists, in its order (iOS 27).
     static let moreEN: [String: [String]] = [
-        "a": ["à", "á", "â", "ä", "æ", "ã", "å"],
-        "e": ["è", "é", "ê", "ë"],
-        "i": ["î", "ï", "í", "ì"],
-        "o": ["ô", "ö", "ò", "ó", "œ", "ø", "õ"],
-        "u": ["û", "ü", "ù", "ú"],
-        "s": ["ß"],
-        "c": ["ç"],
-        "n": ["ñ"],
+        "a": ["à", "á", "â", "ä", "ǎ", "æ", "ã", "å", "ā", "ă", "ą"],
+        "e": ["è", "é", "ê", "ë", "ě", "ẽ", "ē", "ė", "ę"],
+        "i": ["î", "ǐ", "ì", "í", "ï", "ĩ", "ī", "ı", "į"],
+        "o": ["ô", "ò", "ó", "ö", "ǒ", "œ", "ø", "õ", "ō", "ő"],
+        "u": ["û", "ǔ", "ū", "ù", "ú", "ü", "ũ", "ű", "ů", "ų"],
+        "s": ["ß", "ş", "ș", "ś", "š"],
+        "t": ["ț", "ť", "þ"],
+        "n": ["ñ", "ń", "ņ", "ň"],
+        "c": ["ç", "ć", "č", "ċ"],
     ]
 
     static let numberRow = LayoutRow([
@@ -129,14 +138,72 @@ public enum Layouts {
     /// Quick period key, in flick order: slide left for `,` then `!`, right for `?`.
     public static let quickPeriodKeys = ["!", ",", ".", "?"]
 
-    /// `layout` with the language key after the emoji key; the space bar gives up the room.
+    /// Key widths in letter keys, as on the iOS keyboard (a row is 10 wide).
+    static let pageKeyWidth = 1.25, returnKeyWidth = 2.5, shiftKeyWidth = 1.3
+
+    /// `layout` with the language key before the emoji key (after ABC where there is none). The
+    /// space bar gives up the room; where that would leave less than two keys of it, the other
+    /// keys of the row narrow too.
     public static func withLanguageKey(_ layout: KeyboardLayout) -> KeyboardLayout {
         var result = layout
         for r in result.rows.indices {
-            if let i = result.rows[r].keys.firstIndex(where: { $0.action == .emoji }) {
-                result.rows[r].keys.insert(KeySpec(.language, width: 1), at: i + 1)
+            var keys = result.rows[r].keys
+            // The bottom row is the one with the page key (Twitter fields have no return there).
+            guard let page = keys.firstIndex(where: { $0.action == .symbols || $0.action == .alphabet }),
+                  keys.contains(where: { $0.action == .space || $0.action == .enter }) else { continue }
+            let i = keys.firstIndex(where: { $0.action == .emoji }) ?? page + 1
+            keys.insert(KeySpec(.language, width: pageKeyWidth), at: i)
+            if !keys.contains(where: { $0.action == .space }) {
+                // URL row: the three address keys make room.
+                for k in keys.indices { if case .character = keys[k].action { keys[k].width = pageKeyWidth } }
+            } else {
+                let others = keys.filter { $0.action != .space }.reduce(0) { $0 + $1.width }
+                if others > 8, let enter = keys.firstIndex(where: { $0.action == .enter }) {
+                    keys[enter].width -= min(others - 8, 0.75)
+                }
             }
+            result.rows[r].keys = keys
         }
+        return result
+    }
+
+    /// Kinds of text field whose bottom row differs, as on the iOS keyboard.
+    public enum Field: Equatable, Sendable { case standard, email, url, twitter, webSearch, numbersAndPunctuation }
+
+    /// `layout` with the bottom row the iOS keyboard shows for `field`. Email, URL, Twitter and web
+    /// search change the letters page; numbers-and-punctuation fields drop the emoji key.
+    public static func withField(_ layout: KeyboardLayout, _ field: Field, page: LayoutPage) -> KeyboardLayout {
+        var result = layout
+        guard let r = result.rows.lastIndex(where: { $0.keys.contains { $0.action == .enter } }) else { return layout }
+        var keys = result.rows[r].keys
+        if field == .numbersAndPunctuation {
+            guard page != .letters else { return layout }
+            keys.removeAll { $0.action == .emoji }
+            if let i = keys.firstIndex(where: { $0.action == .alphabet }) { keys[i].width = 2 * pageKeyWidth }
+            result.rows[r].keys = keys
+            return result
+        }
+        guard page == .letters, let space = keys.firstIndex(where: { $0.action == .space }) else { return layout }
+        func key(_ s: String, _ width: Double, _ more: [String] = []) -> KeySpec {
+            KeySpec(.character(s), moreKeys: more, width: width)
+        }
+        switch field {
+        case .email:
+            keys.insert(contentsOf: [key("@", pageKeyWidth), key(".", pageKeyWidth)], at: space + 1)
+        case .url:
+            let w = 5.0 / 3
+            keys.replaceSubrange(space...space, with: [key(".", w), key("/", w, ["\\"]),
+                                                      key(".com", w, [".net", ".org", ".edu"])])
+        case .twitter:
+            keys.removeAll { $0.action == .enter }
+            keys.insert(contentsOf: [key("@", pageKeyWidth), key("#", pageKeyWidth)], at: space + 1)
+        case .webSearch:
+            keys.insert(key(".", 1), at: space + 1)
+            if let i = keys.firstIndex(where: { $0.action == .enter }) { keys[i].width = 1.75 }
+        case .standard, .numbersAndPunctuation:
+            break
+        }
+        result.rows[r].keys = keys
         return result
     }
 
@@ -144,19 +211,15 @@ public enum Layouts {
         s.split(separator: " ").map { .char(String($0), more[String($0)] ?? []) }
     }
 
+    /// Like the iOS keyboard: 123, emoji, space, return.
     static func bottomRow(page: LayoutPage, showGlobe: Bool) -> LayoutRow {
         var keys: [KeySpec] = []
-        keys.append(KeySpec(page == .letters ? .symbols : .alphabet, width: 1.5))
-        if showGlobe { keys.append(KeySpec(.nextKeyboard, width: 1.1)) }
-        keys.append(KeySpec(.emoji, width: 1.1))
-        // Letters: ", ." around the space bar. Symbol pages: like iOS, only the space bar
-        // (both marks sit in the punctuation row above).
-        let letters = page == .letters
-        if letters { keys.append(.char(",", [";", ":", "!", "?"])) }
+        keys.append(KeySpec(page == .letters ? .symbols : .alphabet, width: pageKeyWidth))
+        if showGlobe { keys.append(KeySpec(.nextKeyboard, width: pageKeyWidth)) }
+        keys.append(KeySpec(.emoji, width: pageKeyWidth))
         // Width is a fallback only: the space bar fills whatever the other rows leave (see place()).
-        keys.append(KeySpec(.space, width: showGlobe ? 3.6 : 4.7))
-        if letters { keys.append(.char(".", ["…", "!", "?", "'", "\"", "-", "/", "@"])) }
-        keys.append(KeySpec(.enter, width: 1.6))
+        keys.append(KeySpec(.space, width: showGlobe ? 3.75 : 5))
+        keys.append(KeySpec(.enter, width: returnKeyWidth))
         return LayoutRow(keys)
     }
 
@@ -164,7 +227,7 @@ public enum Layouts {
         KeyboardLayout(name: "Deutsch", rows: [
             LayoutRow(letters("q w e r t z u i o p ü", moreDE)),
             LayoutRow(letters("a s d f g h j k l ö ä", moreDE)),
-            LayoutRow([KeySpec(.shift, width: 1.5)] + letters("y x c v b n m", moreDE) + [KeySpec(.delete, width: 1.5)]),
+            LayoutRow([KeySpec(.shift, width: shiftKeyWidth)] + letters("y x c v b n m", moreDE) + [KeySpec(.delete, width: shiftKeyWidth)]),
             bottomRow(page: .letters, showGlobe: showGlobe),
         ], shiftable: true)
     }
@@ -173,7 +236,7 @@ public enum Layouts {
         KeyboardLayout(name: "English", rows: [
             LayoutRow(letters("q w e r t y u i o p", moreEN)),
             LayoutRow(letters("a s d f g h j k l", moreEN)),
-            LayoutRow([KeySpec(.shift, width: 1.5)] + letters("z x c v b n m", moreEN) + [KeySpec(.delete, width: 1.5)]),
+            LayoutRow([KeySpec(.shift, width: shiftKeyWidth)] + letters("z x c v b n m", moreEN) + [KeySpec(.delete, width: shiftKeyWidth)]),
             bottomRow(page: .letters, showGlobe: showGlobe),
         ], shiftable: true)
     }
@@ -195,10 +258,10 @@ public enum Layouts {
         "a": ["á", "ã", "à", "â", "ª"], "e": ["é", "ê", "è"], "i": ["í", "ì", "î"],
         "o": ["ó", "õ", "ô", "ò", "º"], "u": ["ú", "ü", "ù"], "c": ["ç"],
     ]
-    /// ă â î ș ț first (comma below, not the cedilla ş ţ), then the rest as on iOS.
+    /// The iOS Romanian keyboard's lists (ș ț with comma below first): nothing on e, o and u.
     static let moreRO: [String: [String]] = [
-        "a": ["ă", "â", "à", "á", "ä"], "i": ["î", "ï", "í", "ì"], "s": ["ș", "ß", "š"], "t": ["ț"],
-        "e": ["é", "è", "ê", "ë"], "o": ["ö", "ó", "ô", "ő"], "u": ["ü", "ú", "ű"],
+        "a": ["ă", "â", "à", "á", "ä", "æ", "ã", "å", "ā"], "i": ["î", "ï", "ì", "í", "į", "ī"],
+        "s": ["ș", "ß", "ś", "š"], "t": ["ț"],
     ]
     static let moreRU: [String: [String]] = ["е": ["ё"], "ь": ["ъ"]]
 
@@ -208,7 +271,7 @@ public enum Layouts {
             KeyboardLayout(name: name, rows: [
                 LayoutRow(letters(r1, more)),
                 LayoutRow(letters(r2, more)),
-                LayoutRow([KeySpec(.shift, width: 1.5)] + letters(r3, more) + [KeySpec(.delete, width: 1.5)]),
+                LayoutRow([KeySpec(.shift, width: shiftKeyWidth)] + letters(r3, more) + [KeySpec(.delete, width: shiftKeyWidth)]),
                 bottomRow(page: .letters, showGlobe: showGlobe),
             ], shiftable: true)
         }
@@ -225,31 +288,47 @@ public enum Layouts {
     }
 
     /// iOS's middle row on both symbol pages: five wider punctuation keys between the page switch
-    /// and delete (1.5 + 5 × 1.4 + 1.5 = 10 units).
+    /// and delete, both at the edges like shift and delete.
     static func symbolPunctuationRow(switchTo page: KeyAction) -> LayoutRow {
-        LayoutRow([KeySpec(page, width: 1.5),
+        LayoutRow([KeySpec(page, width: shiftKeyWidth),
                    KeySpec(.character("."), moreKeys: ["…"], width: 1.4),
                    KeySpec(.character(","), width: 1.4),
                    KeySpec(.character("?"), moreKeys: ["¿"], width: 1.4),
                    KeySpec(.character("!"), moreKeys: ["¡"], width: 1.4),
-                   KeySpec(.character("'"), moreKeys: ["‘", "’", "‚", "`", "‹", "›"], width: 1.4),
-                   KeySpec(.delete, width: 1.5)])
+                   KeySpec(.character("'"), moreKeys: ["’", "‘", "`"], width: 1.4),
+                   KeySpec(.delete, width: shiftKeyWidth)])
     }
 
-    static let currencies = ["€", "$", "£", "¥", "¢", "₩", "₽", "₹", "₺", "₿"]
+    /// The currency key of the "123" page, which follows the keyboard language like on iOS.
+    public static func currency(language: String) -> String {
+        switch language {
+        case "en", "pt_br": return "$"
+        case "ru": return "₽"
+        default: return "€"
+        }
+    }
 
-    /// Same positions as the German iOS keyboard ("123" page); long-press alternates like iOS,
-    /// plus additional common symbols.
-    public static func symbols(showGlobe: Bool) -> KeyboardLayout {
+    /// The currency key's alternatives, outwards from the key as iOS orders them.
+    static func currencyAlternatives(_ currency: String) -> [String] {
+        switch currency {
+        case "$": return ["€", "£", "¥", "₩", "₽", "¢"]
+        default: return ["$", "£", "¥", "₩", "₽", "€"].filter { $0 != currency }
+        }
+    }
+
+    /// Same positions and long-press alternatives as the iOS keyboard's "123" page.
+    public static func symbols(showGlobe: Bool, language: String = "de") -> KeyboardLayout {
         let digits: [KeySpec] = [
             .char("1", ["¹", "½", "⅓", "¼", "⅛"]), .char("2", ["²", "⅔"]), .char("3", ["³", "¾", "⅜"]),
             .char("4", ["⁴"]), .char("5", ["⅝"]), .char("6"), .char("7", ["⅞"]), .char("8"), .char("9"),
-            .char("0", ["°", "ⁿ", "∅"]),
+            .char("0", ["°"]),
         ]
+        let money = currency(language: language)
+        let quotes = language == "ro" ? ["„", "”", "»", "«", "“"] : ["”", "“", "„", "»", "«"]
         let r2: [KeySpec] = [
-            .char("-", ["–", "—", "•", "·"]), .char("/", ["\\"]), .char(":"), .char(";"), .char("("), .char(")"),
-            .char("€", currencies.filter { $0 != "€" }), .char("&", ["§", "¶"]), .char("@"),
-            .char("\"", ["„", "“", "”", "«", "»"]),
+            .char("-", ["–", "—", "•"]), .char("/", ["\\"]), .char(":"), .char(";"), .char("("), .char(")"),
+            .char(money, currencyAlternatives(money)), .char("&", ["§"]), .char("@"),
+            .char("\"", quotes),
         ]
         return KeyboardLayout(name: "Symbols", rows: [
             LayoutRow(digits), LayoutRow(r2),
@@ -260,45 +339,46 @@ public enum Layouts {
 
     public enum NumberPad: Equatable, Sendable { case number, decimal, phone }
 
-    /// Number and phone layouts for numeric fields: a 3×3 digit block with a function column.
-    public static func numberPad(_ kind: NumberPad, decimalSeparator: String = ",") -> KeyboardLayout {
-        let w = 2.5
-        func d(_ s: String, _ more: [String] = []) -> KeySpec { KeySpec(.character(s), moreKeys: more, width: w) }
-        let other = decimalSeparator == "," ? "." : ","
-        let topRight: KeySpec, bottomLeft: KeySpec, bottomRight: KeySpec
+    /// Number and phone layouts for numeric fields, like the iOS pads: three columns, letters under
+    /// the digits, no return key.
+    public static func numberPad(_ kind: NumberPad, decimalSeparator: String = ",", showGlobe: Bool = false) -> KeyboardLayout {
+        let letters = ["2": "ABC", "3": "DEF", "4": "GHI", "5": "JKL", "6": "MNO", "7": "PQRS", "8": "TUV", "9": "WXYZ"]
+        func d(_ s: String) -> KeySpec { KeySpec(.character(s), subtitle: letters[s]) }
+        var bottom: [KeySpec]
         switch kind {
         case .number:
-            topRight = d("-", ["+", "/", "*"])
-            bottomLeft = KeySpec(.alphabet, width: w)
-            bottomRight = d(".", [","])
+            bottom = [KeySpec(showGlobe ? .nextKeyboard : .blank, noBackground: true)]
         case .decimal:
-            topRight = d("-", ["+", "/", "*"])
-            bottomLeft = KeySpec(.alphabet, width: w)
-            bottomRight = d(decimalSeparator, [other])
+            bottom = [KeySpec(.character(decimalSeparator), moreKeys: [decimalSeparator == "," ? "." : ","],
+                              noBackground: true)]
         case .phone:
-            topRight = KeySpec(.alphabet, width: w)
-            bottomLeft = d("+", ["*", "#", "(", ")", "-", "/", ",", ";"])
-            bottomRight = d("#", ["*", "-", "(", ")"])
+            bottom = [KeySpec(.character("+"), moreKeys: ["*", "#", ",", ";"], noBackground: true)]
         }
+        // A keyboard switch key where iOS shows none of its own: it shares the corner.
+        if showGlobe && kind != .number {
+            bottom[0].width = 0.5
+            bottom.insert(KeySpec(.nextKeyboard, width: 0.5, noBackground: true), at: 0)
+        }
+        bottom += [d("0"), KeySpec(.delete, noBackground: true)]
         return KeyboardLayout(name: "Ziffern", rows: [
-            LayoutRow([d("1"), d("2"), d("3"), topRight]),
-            LayoutRow([d("4"), d("5"), d("6"), KeySpec(.space, width: w)]),
-            LayoutRow([d("7"), d("8"), d("9"), KeySpec(.delete, width: w)]),
-            LayoutRow([bottomLeft, d("0"), bottomRight, KeySpec(.enter, width: w)]),
+            LayoutRow([d("1"), d("2"), d("3")]),
+            LayoutRow([d("4"), d("5"), d("6")]),
+            LayoutRow([d("7"), d("8"), d("9")]),
+            LayoutRow(bottom),
         ], shiftable: false)
     }
 
-    /// Same positions as the German iOS keyboard ("#+=" page).
-    public static func symbolsShift(showGlobe: Bool) -> KeyboardLayout {
+    /// Same positions as the iOS keyboard's "#+=" page.
+    public static func symbolsShift(showGlobe: Bool, language: String = "de") -> KeyboardLayout {
         let r1: [KeySpec] = [
-            .char("["), .char("]"), .char("{"), .char("}"), .char("#", ["№"]), .char("%", ["‰"]),
-            .char("^", ["√", "π", "∆", "↑", "↓", "←", "→"]), .char("*", ["×", "÷"]), .char("+", ["±"]),
-            .char("=", ["≠", "≈", "÷", "×"]),
+            .char("["), .char("]"), .char("{"), .char("}"), .char("#"), .char("%", ["‰"]),
+            .char("^"), .char("*"), .char("+"), .char("=", ["≠", "≈"]),
         ]
+        // The other one of $ and €.
+        let other = currency(language: language) == "$" ? "€" : "$"
         let r2: [KeySpec] = [
-            .char("_"), .char("\\"), .char("|"), .char("~", ["≈"]), .char("<", ["≤", "«", "‹"]),
-            .char(">", ["≥", "»", "›"]), .char("$", currencies.filter { $0 != "$" }), .char("£"), .char("¥"),
-            .char("•", ["◦", "·", "©", "®", "™", "✓", "℅"]),
+            .char("_"), .char("\\"), .char("|"), .char("~"), .char("<"),
+            .char(">"), .char(other), .char("£"), .char("¥"), .char("•"),
         ]
         return KeyboardLayout(name: "Symbols 2", rows: [
             LayoutRow(r1), LayoutRow(r2),
@@ -410,7 +490,9 @@ public struct PlacedLayout {
                     var frame = Rect(x: x + hGap / 2, y: y, width: w - hGap, height: keyHeight)
                     // Like the iOS keyboard: in a narrower row (German y-m row) shift and delete sit at
                     // the edges with a gap to the letters (hit boxes already reach the edges).
-                    if i == 0, k.action == .shift { frame.x = seg.area.x + hGap / 2 }
+                    // The symbol pages' page switch sits at the edge the same way.
+                    let pageSwitch = (k.action == .symbols || k.action == .symbolsShift) && seg.keys.last?.action == .delete
+                    if i == 0, k.action == .shift || pageSwitch { frame.x = seg.area.x + hGap / 2 }
                     if i == seg.keys.count - 1, k.action == .delete {
                         frame.x = seg.area.x + seg.area.width - hGap / 2 - frame.width
                     }

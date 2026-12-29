@@ -4,7 +4,7 @@ import Foundation
 /// (key, special key, accent; dark variant), shared by the app and the keyboard.
 enum ThemeInfo {
     /// The theme when none was picked (new installs).
-    static let defaultId = "tippwerk"
+    static let defaultId = "system"
 
     static let all: [(id: String, title: String, preview: [UInt32])] = [
         // proper names, the same in every language

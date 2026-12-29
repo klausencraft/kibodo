@@ -53,6 +53,8 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback {
     var languageCode = "" {
         didSet { if oldValue != languageCode { setNeedsDisplay() } }
     }
+    /// The space bar names a word style instead of the language.
+    var spaceShowsStyle = false { didSet { if spaceShowsStyle != oldValue { setNeedsDisplay() } } }
     var showsKeyPreview = true
     /// Long-press duration (setting, default 300 ms).
     var longPressDelay: TimeInterval = 0.3
@@ -84,6 +86,8 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback {
     /// Blue return key (send / done / go), like the iOS system keyboard.
     var returnKeyHighlighted = false { didSet { if returnKeyHighlighted != oldValue { setNeedsDisplay() } } }
     var isLettersPage = true
+    private var isNumberPad: Bool { placed?.keys.contains { $0.spec.subtitle != nil } == true }
+    private var hasLanguageKey: Bool { placed?.keys.contains { $0.spec.action == .language } == true }
     /// SF Symbol of the configurable action key left of the space bar.
     var quickActionSymbol = "face.smiling"
     /// SF Symbol in the action key's corner for what holding it does; nil: the action bar (grid).
@@ -112,6 +116,10 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback {
         var repeatTimer: Timer?
         var popup: MoreKeysPopup?
         var isLanguagePopup = false
+        /// Key popup: the finger's position when it opened stands for the plain key's cell.
+        var anchorsBase = false
+        var anchor = CGPoint.zero
+        var movedInPopup = false
         /// Quick period popup: selection follows the slide distance, not the popup position.
         var isFlickPopup = false
         var preview: KeyPreview?
@@ -245,8 +253,10 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback {
 
     // MARK: - Drawing
 
+    private static let keyRadius: CGFloat = 8.5
+
     fileprivate func drawPressedOverlay(for k: PlacedKey, in r: CGRect, ctx: CGContext) {
-        let path = CGPath(roundedRect: r, cornerWidth: 6, cornerHeight: 6, transform: nil)
+        let path = CGPath(roundedRect: r, cornerWidth: Self.keyRadius, cornerHeight: Self.keyRadius, transform: nil)
         ctx.setFillColor(theme.keyPressed.cgColor)
         ctx.addPath(path)
         ctx.fillPath()
@@ -268,7 +278,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback {
         guard let placed else { return }
         let trackpadActive = touches.values.contains { $0.spaceDragActive }
         let shadowCG = theme.shadow.cgColor
-        for k in placed.keys {
+        for k in placed.keys where k.spec.action != .blank {
             let r = CGRect(x: k.frame.x, y: k.frame.y, width: k.frame.width, height: k.frame.height)
             // Partial redraw: skip keys outside the invalidated dirty rect.
             if !CGRect(x: r.minX - 2, y: r.minY - 2, width: r.width + 4, height: r.height + 5).intersects(rect) {
@@ -281,7 +291,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback {
             if accentReturn { fill = returnFill }
             let hasBackground = !k.spec.noBackground && (keyBorders || k.spec.action == .space || accentReturn)
             if hasBackground {
-                let path = CGPath(roundedRect: r, cornerWidth: 6, cornerHeight: 6, transform: nil)
+                let path = CGPath(roundedRect: r, cornerWidth: Self.keyRadius, cornerHeight: Self.keyRadius, transform: nil)
                 if trackpadActive {
                     ctx.saveGState()
                     ctx.setAlpha(0.55)
@@ -291,7 +301,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback {
                     ctx.restoreGState()
                 } else {
                     // Direct 1pt offset fill replaces CGContext.setShadow (3-4x faster, pixel-identical).
-                    let shadowPath = CGPath(roundedRect: r.offsetBy(dx: 0, dy: 1), cornerWidth: 6, cornerHeight: 6, transform: nil)
+                    let shadowPath = CGPath(roundedRect: r.offsetBy(dx: 0, dy: 1), cornerWidth: Self.keyRadius, cornerHeight: Self.keyRadius, transform: nil)
                     ctx.setFillColor(shadowCG)
                     ctx.addPath(shadowPath)
                     ctx.fillPath()
@@ -316,6 +326,9 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback {
 
     /// Cached fonts for keycap rendering (avoids ~40 font descriptor lookups per draw pass).
     private static let fontLetter24 = UIFont.systemFont(ofSize: 24, weight: .regular)
+    private static let fontCapital22 = UIFont.systemFont(ofSize: 22, weight: .regular)
+    private static let fontDigit25 = UIFont.systemFont(ofSize: 25, weight: .regular)
+    private static let fontPadLetters = UIFont.systemFont(ofSize: 10, weight: .semibold)
     private static let fontChar22 = UIFont.systemFont(ofSize: 22, weight: .regular)
     private static let fontNoBg19 = UIFont.systemFont(ofSize: 19, weight: .regular)
     private static let fontSpecial16 = UIFont.systemFont(ofSize: 16)
@@ -358,9 +371,19 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback {
         var symbol: String?
         switch spec.action {
         case .character(let s):
-            text = (shift.isShifted && isLettersPage) ? s.uppercased() : s
-            font = spec.isLetter ? Self.fontLetter24 : (spec.noBackground ? Self.fontNoBg19 : Self.fontChar22)
-            if !spec.moreKeys.isEmpty && (!spec.isLetter || showsKeyHints),
+            let shifted = shift.isShifted && isLettersPage && s.count == 1
+            text = shifted ? s.uppercased() : s
+            font = spec.isLetter ? (shifted ? Self.fontCapital22 : Self.fontLetter24)
+                : (spec.noBackground ? Self.fontNoBg19 : Self.fontChar22)
+            if s.count > 1 { font = Self.fontSpecial16 }    // ".com"
+            if let letters = spec.subtitle {
+                drawPadKey(s, letters: letters, in: r, ctx: ctx)
+                return
+            } else if isNumberPad && s.first?.isNumber == true {
+                drawPadKey(s, letters: "", in: r, ctx: ctx)
+                return
+            }
+            if !spec.moreKeys.isEmpty && showsKeyHints,
                var hint = spec.moreKeys.first(where: { Layouts.quickActionId($0) == nil }) {
                 if shift.isShifted && isLettersPage { hint = hint.uppercased() }
                 drawText(hint, font: Self.fontHint10, color: theme.secondaryLabel,
@@ -371,16 +394,23 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback {
             symbol = shift == .locked ? "capslock.fill" : (shift.isShifted ? "shift.fill" : "shift")
         case .delete: text = ""; symbol = "delete.left"
         case .space:
-            // Narrow space keys (e.g. split keyboard): show the space icon instead of the label.
-            if r.width < 90 { text = ""; symbol = "space" } else { text = spaceLabel; font = Self.fontSpace14; color = theme.secondaryLabel }
+            // Like iOS: a blank bar, with the language small in its corner while there are several.
+            // A word style is named in the middle, so it's clear why the text looks odd.
+            if spaceShowsStyle { text = spaceLabel; font = Self.fontSpace14; color = theme.secondaryLabel; break }
+            if languageNames.count > 1 && !hasLanguageKey {
+                drawText(languageCode, font: Self.fontHint10, color: theme.secondaryLabel,
+                         in: CGRect(x: r.maxX - 24, y: r.maxY - 16, width: 18, height: 12), ctx: ctx)
+            }
+            return
         case .enter: text = ""; symbol = returnSymbol
         case .symbols: text = "123"; font = Self.fontSpecial16
         case .symbolsShift: text = "#+="; font = Self.fontSpecial16
         case .alphabet: text = "ABC"; font = Self.fontSpecial16
-        case .emoji: text = ""; symbol = "face.smiling"; drawActionsHint(in: r)
+        case .emoji: text = ""; symbol = "face.smiling"; if showsKeyHints { drawActionsHint(in: r) }
         case .nextKeyboard: text = ""; symbol = "globe"
         case .language: text = languageCode
         case .quickAction: text = ""; symbol = quickActionSymbol; drawActionsHint(in: r)
+        case .blank: return
         }
         var symbolColor = theme.label
         if spec.action == .enter && !hiddenKeys && !drawingPressedKey {
@@ -395,6 +425,14 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback {
         drawText(text, font: font, color: color, in: r, ctx: ctx)
     }
 
+    /// A number pad key as on iOS: the digit above its letters ("2" over "ABC").
+    private func drawPadKey(_ digit: String, letters: String, in r: CGRect, ctx: CGContext) {
+        drawText(digit, font: Self.fontDigit25, color: theme.label,
+                 in: CGRect(x: r.minX, y: r.minY + 3, width: r.width, height: 32), ctx: ctx)
+        drawText(letters, font: Self.fontPadLetters, color: theme.label,
+                 in: CGRect(x: r.minX, y: r.maxY - 17, width: r.width, height: 12), ctx: ctx, kern: 2)
+    }
+
     /// Long-press hint like the letters' ones, in the top-right corner: the held action's symbol,
     /// or a tiny "all actions" grid for the action bar.
     private func drawActionsHint(in r: CGRect) {
@@ -404,14 +442,14 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback {
         img.draw(at: CGPoint(x: r.maxX - img.size.width - 4, y: r.minY + 4))
     }
 
-    private func drawText(_ text: String, font: UIFont, color: UIColor, in r: CGRect, ctx: CGContext) {
+    private func drawText(_ text: String, font: UIFont, color: UIColor, in r: CGRect, ctx: CGContext, kern: CGFloat = 0) {
         guard !text.isEmpty else { return }
         let key = TextKey(text: text, font: font, color: color)
         let entry: TextEntry
         if let c = textCache[key] {
             entry = c
         } else {
-            let attr = NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: color])
+            let attr = NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: color, .kern: kern])
             let line = CTLineCreateWithAttributedString(attr)
             let w = CGFloat(CTLineGetTypographicBounds(line, nil, nil, nil))
             let e = TextEntry(line: line, width: w, height: font.lineHeight, ascender: font.ascender)
@@ -446,7 +484,8 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback {
                 calibrated = p
             }
             let reach = keyBoost.isEmpty ? 0 : (placed.unitWidth) * 0.18
-            guard let key = placed.key(at: Double(calibrated.x), Double(calibrated.y), boost: keyBoost, reach: reach) else { continue }
+            guard let key = placed.key(at: Double(calibrated.x), Double(calibrated.y), boost: keyBoost, reach: reach),
+                  key.spec.action != .blank else { continue }
             let state = TouchState(key: key, down: calibrated)
             state.downTime = t.timestamp
             state.afterFastTyping = t.timestamp - lastLetterTime < 0.35
@@ -561,7 +600,15 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback {
                     popup.select(index: min(max(i, 0), Layouts.quickPeriodKeys.count - 1))
                     continue
                 }
-                popup.updateSelection(at: convert(p, to: popup))
+                if state.anchorsBase {
+                    // Jitter keeps the plain key.
+                    if !state.movedInPopup && hypot(p.x - state.anchor.x, p.y - state.anchor.y) < 8 { continue }
+                    state.movedInPopup = true
+                    let base = popup.center(of: 0, in: popup.bounds.size)
+                    popup.updateSelection(at: CGPoint(x: base.x + p.x - state.anchor.x, y: base.y + p.y - state.anchor.y))
+                } else {
+                    popup.updateSelection(at: convert(p, to: popup))
+                }
             } else if state.key.spec.action == .delete, let step = deleteSwipeStep {
                 // Only before auto-repeat kicks in.
                 if state.deleteSwipeAnchorX == nil, state.repeatTimer == nil, abs(p.x - state.down.x) > 14 {
@@ -891,7 +938,9 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback {
 
     override var accessibilityElements: [Any]? {
         get {
-            if keyElements == nil { keyElements = placed?.keys.map { KeyElement(key: $0, in: self) } }
+            if keyElements == nil {
+                keyElements = placed?.keys.filter { $0.spec.action != .blank }.map { KeyElement(key: $0, in: self) }
+            }
             return keyElements
         }
         set {}
@@ -931,6 +980,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback {
         case .nextKeyboard: return String(localized: "Next keyboard")
         case .language: return String(localized: "Switch language")
         case .quickAction: return quickActionTitle
+        case .blank: return ""
         }
     }
 
@@ -999,7 +1049,12 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback {
         var options: [String] = []
         if case .character(let s) = state.target.spec.action { options = [s] + state.target.spec.moreKeys }
         if shift.isShifted && isLettersPage { options = options.map { Layouts.quickActionId($0) == nil ? $0.uppercased() : $0 } }
-        present(MoreKeysPopup(options: options, theme: theme), for: state, itemWidth: nil, in: host)
+        let frame = state.target.frame
+        let keyMid = convert(CGPoint(x: frame.x + frame.width / 2, y: frame.y), to: host).x
+        // On the right half the alternatives run leftwards from the key.
+        let popup = MoreKeysPopup(options: options, theme: theme, mirrored: keyMid > host.bounds.width / 2)
+        state.anchorsBase = true
+        present(popup, for: state, itemWidth: nil, in: host)
     }
 
     /// Language list above the space bar; the current language is preselected, so hold + release keeps it.
@@ -1017,13 +1072,18 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback {
         let keyFrame = convert(CGRect(x: frame.x, y: frame.y, width: frame.width, height: frame.height), to: host)
         let size = popup.preferredSize(keyWidth: itemWidth ?? keyFrame.width, maxWidth: host.bounds.width - 8,
                                        minItemWidth: itemWidth == nil ? 28 : 64)
-        var x = keyFrame.midX - size.width / 2
+        // A key's alternatives start with the key itself, right above it; other popups are centred.
+        var x = keyFrame.midX - (state.anchorsBase ? popup.center(of: 0, in: size).x : size.width / 2)
         x = min(max(4, x), host.bounds.width - size.width - 4)
         let y = max(0, keyFrame.minY - size.height - 4)
         popup.frame = CGRect(x: x, y: y, width: size.width, height: size.height)
         host.addSubview(popup)
         state.popup = popup
-        if !state.isLanguagePopup && !state.isFlickPopup { popup.updateSelection(at: convert(state.last, to: popup)) }
+        if state.anchorsBase {
+            popup.select(index: 0)
+            // Selection follows the finger's movement from here, starting on the plain key.
+            state.anchor = state.last
+        }
     }
 }
 
@@ -1099,7 +1159,10 @@ final class MoreKeysPopup: UIView {
     private(set) var selectedIndex: Int?
     var selected: String? { selectedIndex.map { options[$0] } }
 
-    init(options: [String], theme: Theme, fontSize: CGFloat = 22) {
+    private let mirrored: Bool
+
+    init(options: [String], theme: Theme, fontSize: CGFloat = 22, mirrored: Bool = false) {
+        self.mirrored = mirrored
         self.options = options
         self.theme = theme
         self.fontSize = fontSize
@@ -1149,10 +1212,11 @@ final class MoreKeysPopup: UIView {
         let n = max(options.count, 1)
         let available = maxWidth - 8
         var w = max(keyWidth, 34)
-        columns = n
-        if CGFloat(n) * w > available {
-            w = max(minItemWidth, available / CGFloat(n))
-            columns = max(1, min(n, Int(available / w)))
+        // Long lists take two rows, like iOS.
+        columns = n > 10 ? (n + 1) / 2 : n
+        if CGFloat(columns) * w > available {
+            w = max(minItemWidth, available / CGFloat(columns))
+            columns = max(1, min(columns, Int(available / w)))
         }
         let rows = (n + columns - 1) / columns
         return CGSize(width: CGFloat(columns) * w + 8, height: CGFloat(rows) * Self.rowHeight + 8)
@@ -1164,9 +1228,19 @@ final class MoreKeysPopup: UIView {
         let w = (bounds.width - 8) / CGFloat(columns)
         for (i, l) in labels.enumerated() {
             let row = i / columns
-            l.frame = CGRect(x: 4 + CGFloat(i % columns) * w, y: bounds.height - 4 - CGFloat(row + 1) * Self.rowHeight,
+            l.frame = CGRect(x: 4 + CGFloat(visualColumn(i % columns)) * w,
+                             y: bounds.height - 4 - CGFloat(row + 1) * Self.rowHeight,
                              width: w, height: Self.rowHeight)
         }
+    }
+
+    private func visualColumn(_ column: Int) -> Int { mirrored ? columns - 1 - column : column }
+
+    /// Centre of an option's cell in a popup of `size`.
+    func center(of index: Int, in size: CGSize) -> CGPoint {
+        let w = (size.width - 8) / CGFloat(columns)
+        return CGPoint(x: 4 + (CGFloat(visualColumn(index % columns)) + 0.5) * w,
+                       y: size.height - 4 - (CGFloat(index / columns) + 0.5) * Self.rowHeight)
     }
 
     func updateSelection(at p: CGPoint) {
@@ -1174,7 +1248,7 @@ final class MoreKeysPopup: UIView {
         guard !labels.isEmpty else { return }
         let w = (bounds.width - 8) / CGFloat(columns)
         let rows = (labels.count + columns - 1) / columns
-        let column = min(max(Int((p.x - 4) / w), 0), columns - 1)
+        let column = visualColumn(min(max(Int((p.x - 4) / w), 0), columns - 1))
         let row = min(max(Int((bounds.height - 4 - p.y) / Self.rowHeight), 0), rows - 1)
         select(index: min(row * columns + column, labels.count - 1))
     }
@@ -1183,8 +1257,9 @@ final class MoreKeysPopup: UIView {
         layoutIfNeeded()
         selectedIndex = idx
         for (i, l) in labels.enumerated() {
-            l.backgroundColor = i == idx ? theme.accent : .clear
-            setContent(l, options[i], color: i == idx ? theme.onAccent : theme.label)
+            // The system theme marks the choice in grey, like iOS.
+            l.backgroundColor = i == idx ? (theme.isSystem ? theme.keyPressed : theme.accent) : .clear
+            setContent(l, options[i], color: i == idx && !theme.isSystem ? theme.onAccent : theme.label)
         }
     }
 }

@@ -98,8 +98,8 @@ final class KeyboardSwitchUITests: XCTestCase {
         for _ in 0..<4 where !isTippwerk(app) { globe(app)?.tap(); sleep(2) }
         let origin = app.coordinate(withNormalizedOffset: .zero)
         let strip = app.buttons["Weiter"].frame
-        // Emoji key: second key of the bottom row (strip top + 47 strip + 4 + 3 rows of 54 + 22).
-        origin.withOffset(CGVector(dx: 77, dy: strip.minY + 51 + 3 * 54 + 22)).tap()
+        // Emoji key: second key of the bottom row (strip top + 32 strip + 4 + 3 rows of 54 + 22).
+        origin.withOffset(CGVector(dx: 77, dy: strip.minY + 36 + 3 * 54 + 21)).tap()
         sleep(1)
         attach("e0-emoji", app, tree: false)
         // Search field (iPhone 17 Pro coordinates).
@@ -118,7 +118,7 @@ final class KeyboardSwitchUITests: XCTestCase {
         sleep(2)
         for _ in 0..<4 where !isTippwerk(app) { globe(app)?.tap(); sleep(2) }
         let origin = app.coordinate(withNormalizedOffset: .zero)
-        let top = app.buttons["Weiter"].frame.minY + 51
+        let top = app.buttons["Weiter"].frame.minY + 36
         let kw = app.frame.width / 11
         func key(_ col: CGFloat, _ row: CGFloat) { origin.withOffset(CGVector(dx: kw * (col + 0.5), dy: top + row * 54 + 22)).tap() }
         // Space first so the word starts fresh.
@@ -146,7 +146,7 @@ final class KeyboardSwitchUITests: XCTestCase {
         XCTAssertTrue(isTippwerk(app))
         let origin = app.coordinate(withNormalizedOffset: .zero)
         let stripTop = app.buttons["Weiter"].frame.minY
-        let top = stripTop + 51
+        let top = stripTop + 36
         let kw = app.frame.width / 11
         func at(_ x: CGFloat, _ y: CGFloat) -> XCUICoordinate { origin.withOffset(CGVector(dx: x, dy: y)) }
         func key(_ col: CGFloat, _ row: CGFloat) { at(kw * (col + 0.5), top + row * 54 + 22).tap() }
@@ -161,7 +161,7 @@ final class KeyboardSwitchUITests: XCTestCase {
             usleep(800_000)
         }
         // Panel header "ABC" sits right below the strip.
-        func abc() { at(app.frame.width - 36, stripTop + 47 + 22).tap(); usleep(500_000) }
+        func abc() { at(app.frame.width - 36, stripTop + 32 + 21).tap(); usleep(500_000) }
 
         for round in 0..<6 {
             // Typing: "hallo das ist ein test " a few times (row/col on the German layout).
@@ -200,7 +200,7 @@ final class KeyboardSwitchUITests: XCTestCase {
         XCTAssertTrue(isTippwerk(app))
         let origin = app.coordinate(withNormalizedOffset: .zero)
         let stripTop = app.buttons["Weiter"].frame.minY
-        let top = stripTop + 51
+        let top = stripTop + 36
         func at(_ x: CGFloat, _ y: CGFloat) -> XCUICoordinate { origin.withOffset(CGVector(dx: x, dy: y)) }
         for _ in 0..<5 {
             at(77, top + 3 * 54 + 22).tap()

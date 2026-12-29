@@ -165,6 +165,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
     private var page: LayoutPage = .letters
     /// Number/phone pad, shown instead of the letters in numeric fields (until ABC).
     private var numberPad: Layouts.NumberPad?
+    private var field = Layouts.Field.standard
     /// Letter layouts, long-press sources and languages the current layout was built with.
     private var layoutSignature = ""
     private var importsVersion: Double?
@@ -190,7 +191,10 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
     /// iOS 26 bug (also Gboard etc., see D-016): after switching to another keyboard and back,
     /// the host adds an empty 17 pt band above any custom keyboard; nothing in the extension
     /// (height changes, constraints) removes it.
-    private var stripHeight: CGFloat { showsSuggestionRow ? 47 : 0 }
+    private var stripHeight: CGFloat { showsStrip ? 32 : 0 }
+    /// Like iOS: number pads have no suggestions bar.
+    private var showsStrip: Bool { showsSuggestionRow && !showsNumberPad }
+    private var showsNumberPad: Bool { numberPad != nil && page == .letters }
     /// Show the action/suggestions bar.
     private var showsSuggestionRow = true
     private var compactNumberRow = true
@@ -418,15 +422,19 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
     /// a third-party keyboard's view above where the system keyboard's bottom row would be, so it
     /// cannot go lower without being clipped (bottomPadding -4 cut off 4 pt of the bottom row).
     private let keysTopPadding: CGFloat = 4
-    private let keysBottomPadding: CGFloat = 1
+    private let keysBottomPadding: CGFloat = 0
+    /// iOS key geometry: 43 pt keys on a 54 pt pitch; the number pads' keys are 48 pt.
+    private var keyVGap: Double { showsNumberPad ? 6 : (isLandscape ? 9 : 11) }
+    private var keyHGap: Double { showsNumberPad ? 6 : 6.2 }
+    private var keySidePadding: Double { showsNumberPad ? 1.7 : 3.7 }
     private var showsNumberRow = false
     /// Every page has the letters page's height (compact number row is 0.8 of a row, or a full
     /// row in the "keys" style).
     private var keysRowUnits: Double {
-        4 + (showsNumberRow ? (compactNumberRow ? 0.8 : 1) : 0)
+        4 + (showsNumberRow && !showsNumberPad ? (compactNumberRow ? 0.8 : 1) : 0)
     }
     private var keysHeight: CGFloat {
-        CGFloat(PlacedLayout.height(rowUnits: keysRowUnits, rowHeight: Double(rowHeight),
+        CGFloat(PlacedLayout.height(rowUnits: keysRowUnits, rowHeight: Double(rowHeight), vGap: keyVGap,
                                     topPadding: Double(keysTopPadding), bottomPadding: Double(keysBottomPadding)))
     }
 
@@ -844,7 +852,6 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
         case "off": .off
         default: .cursor
         }
-        keyboardView.spaceHold = KeyboardSettings.spaceHold == "cursor" ? .cursor : .language
         keyboardView.deleteHoldWords = KeyboardSettings.bool(.deleteHoldWords, default: true)
         gestureTypingSetting = KeyboardSettings.bool(.gestureTyping)
         keyboardView.showsGestureTrail = KeyboardSettings.bool(.gestureTrail)
@@ -1242,7 +1249,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
         strip.setActiveAction(active)
         let usesStrip = p == .keys || p == .textEdit || p == .allActions || p == .wordStyles || p == .themes
             || p == .keyboardModes || p == .voice
-        strip.isHidden = !usesStrip || !showsSuggestionRow
+        strip.isHidden = !usesStrip || !showsStrip
         emojiBarIfLoaded?.isHidden = usesStrip
         if p == .emoji || p == .emojiSearch {
             emojiBar.isHidden = false
@@ -1255,7 +1262,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
     }
 
     private func updateKeysPanelConstraints() {
-        strip.isHidden = !showsSuggestionRow
+        strip.isHidden = !showsStrip
         emojiBarIfLoaded?.isHidden = true
         updatePanelConstraints(for: .keys)
     }
@@ -1546,6 +1553,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
         } else {
             keyboardView.spaceLabel = language.displayName
         }
+        keyboardView.spaceShowsStyle = logic.wordStyle != nil
     }
 
     private func makeAllActionsPanel() -> AllActionsPanel {
@@ -2161,6 +2169,14 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
             default: pad = nil
             }
             numberPad = pad
+            field = switch kt {
+            case .emailAddress: .email
+            case .URL: .url
+            case .twitter: .twitter
+            case .webSearch: .webSearch
+            case .numbersAndPunctuation: .numbersAndPunctuation
+            default: .standard
+            }
             page = kt == .numbersAndPunctuation ? .symbols : .letters
             rebuildLayout()
         }
@@ -2204,6 +2220,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
         let width: Int
         let page: LayoutPage
         let numberPad: Layouts.NumberPad?
+        let field: Layouts.Field
         let language: Language
         let letterLayoutId: String?
         let moreKeySources: [String]
@@ -2238,6 +2255,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
             width: Int((width * 10).rounded()),
             page: page,
             numberPad: numberPad,
+            field: field,
             language: language,
             letterLayoutId: letterLayoutId,
             moreKeySources: moreSources,
@@ -2252,32 +2270,45 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
             languageKey: languageKey,
             isDraggingSize: isDraggingSize
         )
+        // Holding space moves the cursor; without a choice and without a language key it stays
+        // the way to the other languages.
+        keyboardView.spaceHold = switch KeyboardSettings.spaceHold {
+        case "language": .language
+        case "cursor": .cursor
+        default: others.isEmpty || languageKey ? .cursor : .language
+        }
         guard builtKey != lastBuiltLayoutKey else { return }
         lastBuiltLayoutKey = builtKey
         var layout: KeyboardLayout
         switch page {
         case .letters:
             if let pad = numberPad {
-                layout = Layouts.numberPad(pad, decimalSeparator: Locale.current.decimalSeparator ?? ",")
+                layout = Layouts.numberPad(pad, decimalSeparator: Locale.current.decimalSeparator ?? ",", showGlobe: globe)
                 break
             }
             let letters = Layouts.letters(language: language.rawValue, layoutId: letterLayoutId, showGlobe: globe)
                 .withMoreKeys(moreSources.compactMap(Layouts.MoreKeySource.init), otherLanguages: others,
                               hasNumberRow: showsNumberRow)
             layout = showsNumberRow ? letters.withNumberRow(compact: compactNumberRow) : letters
-            if quickPeriod { layout = layout.withQuickPeriod() }
-        case .symbols: layout = Layouts.symbols(showGlobe: globe)
-        case .symbolsShift: layout = Layouts.symbolsShift(showGlobe: globe)
+            layout = Layouts.withField(layout, field, page: page)
+            if quickPeriod && field == .standard { layout = layout.withQuickPeriod() }
+        case .symbols: layout = Layouts.withField(Layouts.symbols(showGlobe: globe, language: language.rawValue), field, page: page)
+        case .symbolsShift: layout = Layouts.withField(Layouts.symbolsShift(showGlobe: globe, language: language.rawValue), field, page: page)
         }
         if languageKey && numberPad == nil { layout = Layouts.withLanguageKey(layout) }
         if actionKey != .emoji { layout = layout.replacing(.emoji, with: .quickAction) }
         // Pages with fewer row units get taller rows, so the keyboard keeps its height.
         let rh = Double(rowHeight) * keysRowUnits / layout.rowUnits
         let placed = PlacedLayout.place(layout, width: Double(width), rowHeight: rh,
+                                        hGap: keyHGap, vGap: keyVGap, sidePadding: keySidePadding,
                                         topPadding: Double(keysTopPadding), bottomPadding: Double(keysBottomPadding),
                                         splitGap: splitGap)
         keyboardView.placed = placed
         keyboardView.isLettersPage = page == .letters && numberPad == nil
+        // A number pad is lower and has no suggestions bar.
+        if heightConstraint != nil {
+            if panel == .keys { updateKeysPanelConstraints() } else { updatePanelConstraints(for: panel) }
+        }
         // While a resize handle is dragged, the native geometry is built once at the end.
         if page == .letters && numberPad == nil && !isDraggingSize {
             logic.keyboard = placed.makeGeometry(scale: Double(UIScreen.main.scale))
@@ -2443,7 +2474,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
         case .symbols: page = .symbols; rebuildLayout()
         case .symbolsShift: page = .symbolsShift; rebuildLayout()
         case .alphabet: numberPad = nil; page = .letters; rebuildLayout()
-        case .shift: break
+        case .shift, .blank: break
         case .nextKeyboard: advanceToNextInputMode()
         case .language: switchToNextLanguage()
         case .quickAction: break
@@ -2457,13 +2488,14 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
         switch key.action {
         case .character(let s) where s.first.map(InputLogic.isWordCharacter) == true: beginEdit(.typing)
         case .delete: beginEdit(.deleting)
-        case .shift, .symbols, .symbolsShift, .alphabet, .emoji, .nextKeyboard, .language, .quickAction: break
+        case .shift, .symbols, .symbolsShift, .alphabet, .emoji, .nextKeyboard, .language, .quickAction, .blank: break
         default: beginEdit(.other)
         }
         switch key.action {
         case .character(let s):
             markPasteboardTypedOver()
             logic.onCharacter(s, x: Int32(point.x * scale), y: Int32(point.y * scale), in: document)
+            returnToLetters(after: s)
         case .shift: logic.onShift()
         case .delete: logic.onDelete(in: document)
         case .space:
@@ -2480,6 +2512,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
         case .language: switchToNextLanguage()
         case .quickAction:
             perform(actionKey)
+        case .blank: break
         }
     }
 
@@ -2488,6 +2521,15 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
         if panel == .emojiSearch { emojiBar.type(text); return }
         strip.dismissBlockBanner()
         logic.onCharacter(text, in: document)
+        returnToLetters(after: text)
+    }
+
+    /// Like iOS: an apostrophe typed on the symbol pages goes back to the letters.
+    private func returnToLetters(after text: String) {
+        guard page != .letters, ["'", "’", "‘"].contains(text) else { return }
+        page = .letters
+        rebuildLayout()
+        render()
     }
 
     /// Long-press quick actions ("Copy" on c).

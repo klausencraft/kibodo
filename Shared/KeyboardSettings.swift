@@ -184,7 +184,9 @@ struct KeyboardSettings {
         let ms = defaults.object(forKey: Key.longPressDelay.rawValue) as? Int ?? 300
         return TimeInterval(min(max(ms, 25), 1200)) / 1000
     }
-    static var spaceHold: String { defaults.string(forKey: Key.spaceHold.rawValue) ?? "language" }
+    /// "cursor" or "language"; nil when never chosen: the cursor, unless the space bar is then the
+    /// only way to switch languages.
+    static var spaceHold: String? { defaults.string(forKey: Key.spaceHold.rawValue) }
     static var gestureSuggestMode: String { defaults.string(forKey: Key.gestureSuggestMode.rawValue) ?? "top3" }
     /// Maximum visible swipe trail length in points; `nil` means unlimited (stored as <= 0).
     static var gestureTrailLength: Double? {
@@ -230,7 +232,7 @@ struct KeyboardSettings {
     static let moreKeySourceInfo = [("language", String(localized: "Language keys")), ("otherLanguages", String(localized: "Characters from other enabled languages")),
                                     ("numbers", String(localized: "Numbers (top row)")), ("symbols", String(localized: "Special characters")),
                                     ("actions", String(localized: "Quick actions (e.g. copy on c)"))]
-    static let defaultMoreKeySources = ["language", "numbers", "symbols", "actions"]
+    static let defaultMoreKeySources = ["language"]
     static var moreKeySources: [String] {
         var seen = Set<String>()
         return (defaults.stringArray(forKey: Key.moreKeySources.rawValue) ?? defaultMoreKeySources)
