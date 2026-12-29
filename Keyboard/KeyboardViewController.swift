@@ -191,7 +191,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
     /// iOS 26 bug (also Gboard etc., see D-016): after switching to another keyboard and back,
     /// the host adds an empty 17 pt band above any custom keyboard; nothing in the extension
     /// (height changes, constraints) removes it.
-    private var stripHeight: CGFloat { showsStrip ? 32 : 0 }
+    private var stripHeight: CGFloat { showsStrip ? 47 : 0 }
     /// Like iOS: number pads have no suggestions bar.
     private var showsStrip: Bool { showsSuggestionRow && !showsNumberPad }
     private var showsNumberPad: Bool { numberPad != nil && page == .letters }
