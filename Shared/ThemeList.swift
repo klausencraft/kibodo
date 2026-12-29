@@ -1,6 +1,6 @@
 import Foundation
 
-/// Theme presets (ids stored in the App Group) with German names and preview colours
+/// Theme presets (ids stored in the App Group) with display names and preview colours
 /// (key, special key, accent; dark variant), shared by the app and the keyboard.
 enum ThemeInfo {
     /// The theme when none was picked (new installs).
@@ -10,7 +10,7 @@ enum ThemeInfo {
         // proper names, the same in every language
         ("kibodo", "Kibodo", [0x2C3035, 0x1F2226, 0xFF6A2B]),
         ("system", String(localized: "System (like iOS)"), [0x454545, 0x333333, 0x739EFF]),
-        ("wortlaut", "Wortlaut", [0x232C29, 0x18201E, 0x4FD1A5]),
+        ("wortlaut", "Mint", [0x232C29, 0x18201E, 0x4FD1A5]),
         ("amoled", String(localized: "Black (in dark mode)"), [0x101010, 0x000000, 0x7FA8FF]),
         ("purple", String(localized: "Purple"), [0x3A2D52, 0x2B2140, 0xC9A6FF]),
         ("green", String(localized: "Green"), [0x26392D, 0x1C2C22, 0x8FE0A8]),

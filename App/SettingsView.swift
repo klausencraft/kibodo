@@ -346,7 +346,7 @@ struct SizePage: View {
                 .listRowInsets(EdgeInsets())
             }
             Section {
-                slider("Height", bind(\.height), KeyboardSettings.Size.heightRange, step: 0.05) { "\(Int(($0 * 100).rounded())) %" }
+                slider("Height", bind(\.height), KeyboardSettings.Size.heightRange, step: 0.05) { "\(Int(($0 * 100).rounded()))%" }
                 slider("Side padding", bind(\.side), KeyboardSettings.Size.sideRange, step: 2) { "\(Int($0)) pt" }
                 slider("Bottom padding", bind(\.bottom), KeyboardSettings.Size.bottomRange, step: 2) { "\(Int($0)) pt" }
             } header: {
@@ -361,7 +361,7 @@ struct SizePage: View {
                 }))
                 if size.split {
                     slider("Gap in the middle", bind(\.splitGap), KeyboardSettings.Size.splitGapRange, step: 0.01) {
-                        "\(Int(($0 * 100).rounded())) %"
+                        "\(Int(($0 * 100).rounded()))%"
                     }
                 }
             } footer: {
@@ -373,7 +373,7 @@ struct SizePage: View {
                     Text("Left").tag("left")
                     Text("Right").tag("right")
                 }
-                slider("One-handed width", bind(\.oneHandedWidth), KeyboardSettings.Size.oneHandedWidthRange, step: 0.01) { "\(Int(($0 * 100).rounded())) %" }
+                slider("One-handed width", bind(\.oneHandedWidth), KeyboardSettings.Size.oneHandedWidthRange, step: 0.01) { "\(Int(($0 * 100).rounded()))%" }
             } footer: {
                 Text("In the keyboard you can also switch one-handed mode from the action bar (\"Keyboard Modes\" or \"One-handed mode\" action).")
             }
@@ -531,7 +531,7 @@ struct TypingPage: View {
                 Toggle("Haptic feedback", isOn: $haptics)
                 if haptics {
                     VStack(alignment: .leading) {
-                        LabeledContent("Vibration strength", value: "\(Int((hapticIntensity * 100).rounded())) %")
+                        LabeledContent("Vibration strength", value: "\(Int((hapticIntensity * 100).rounded()))%")
                         Slider(value: Binding(get: { hapticIntensity }, set: {
                             hapticIntensity = $0
                             store.set($0, forKey: K.hapticIntensity.rawValue)

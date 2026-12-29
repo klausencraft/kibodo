@@ -213,7 +213,7 @@ struct VoicePage: View {
                 return String(localized: "Downloading … \(format(received, .file)) of \(format(total, .file))")
             }
             let pct = Int((transfer.fraction * 100).rounded())
-            return pct > 0 ? String(localized: "Downloading … \(pct) %") : String(localized: "Downloading …")
+            return pct > 0 ? String(localized: "Downloading … \(pct)%") : String(localized: "Downloading …")
         case .preparing:
             return String(localized: "Preparing for this iPhone …")
         case .failed(let message):

@@ -380,7 +380,7 @@ final class WordStylePanel: UIView {
 }
 
 extension WordStyle {
-    /// The engine's (German) title as the catalog key, looked up in the keyboard's strings.
+    /// The engine's title as the catalog key, looked up in the keyboard's strings.
     var localizedTitle: String { String(localized: String.LocalizationValue(title)) }
 }
 

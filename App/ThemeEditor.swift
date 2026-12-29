@@ -217,11 +217,11 @@ struct ThemePreview: View {
 
     private var strip: some View {
         HStack(spacing: 0) {
-            Text(verbatim: "Hallo").foregroundStyle(Color(rgb: palette.suggestion)).frame(maxWidth: .infinity)
+            Text(verbatim: "Hell").foregroundStyle(Color(rgb: palette.suggestion)).frame(maxWidth: .infinity)
             Divider().frame(height: 18)
-            Text(verbatim: "Haus").bold().foregroundStyle(Color(rgb: palette.label)).frame(maxWidth: .infinity)
+            Text(verbatim: "Hello").bold().foregroundStyle(Color(rgb: palette.label)).frame(maxWidth: .infinity)
             Divider().frame(height: 18)
-            Text(verbatim: "Hand").foregroundStyle(Color(rgb: palette.suggestion)).frame(maxWidth: .infinity)
+            Text(verbatim: "Help").foregroundStyle(Color(rgb: palette.suggestion)).frame(maxWidth: .infinity)
         }
         .font(.system(size: 16))
         .frame(height: 30)
@@ -277,7 +277,7 @@ struct ThemePreview: View {
     }
 
     private var space: some View {
-        Text(verbatim: "Kibodo DE")
+        Text(verbatim: "English")
             .font(.system(size: 13))
             .foregroundStyle(Color(rgb: palette.secondaryLabel))
             .frame(maxWidth: .infinity, minHeight: 38)
