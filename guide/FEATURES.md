@@ -57,7 +57,7 @@
 - Space-bar cursor control (slide or hold), a language key to switch language, swipe delete (swipe back
   or tap ↺ in the suggestions to restore), swipe down on the suggestions to hide the keyboard. In login fields an AutoFill chip switches to the system
   keyboard.
-- Themes: System (like iOS, the default), Kibodo (graphite and signal orange), Wortlaut (green-black
+- Themes: System (like iOS, the default), Kibodo (graphite and signal orange), Mint (green-black
   and mint), Black, Catppuccin and more. Optionally the return key in the accent colour in every
   field. Key previews, haptics and sounds.
 - Custom themes: an editor for every key, label and accent colour (light and dark variant, live

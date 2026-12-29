@@ -360,7 +360,7 @@ public enum Layouts {
             bottom.insert(KeySpec(.nextKeyboard, width: 0.5, noBackground: true), at: 0)
         }
         bottom += [d("0"), KeySpec(.delete, noBackground: true)]
-        return KeyboardLayout(name: "Ziffern", rows: [
+        return KeyboardLayout(name: "Number pad", rows: [
             LayoutRow([d("1"), d("2"), d("3")]),
             LayoutRow([d("4"), d("5"), d("6")]),
             LayoutRow([d("7"), d("8"), d("9")]),

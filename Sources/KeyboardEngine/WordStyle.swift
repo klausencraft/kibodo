@@ -9,20 +9,20 @@ public enum WordStyle: String, CaseIterable, Sendable {
 
     public var title: String {
         switch self {
-        case .bold: return "Fett"
-        case .italic: return "Kursiv"
-        case .boldItalic: return "Fett kursiv"
-        case .sansBold: return "Serifenlos fett"
-        case .script: return "Schreibschrift"
+        case .bold: return "Bold"
+        case .italic: return "Italic"
+        case .boldItalic: return "Bold italic"
+        case .sansBold: return "Sans bold"
+        case .script: return "Script"
         case .fraktur: return "Fraktur"
-        case .doubleStruck: return "Doppelstrich"
-        case .monospace: return "Schreibmaschine"
-        case .circled: return "Kreise"
-        case .squared: return "Quadrate"
-        case .fullwidth: return "Breit"
-        case .smallCaps: return "Kapitälchen"
-        case .strikethrough: return "Durchgestrichen"
-        case .underline: return "Unterstrichen"
+        case .doubleStruck: return "Double-struck"
+        case .monospace: return "Monospace"
+        case .circled: return "Circles"
+        case .squared: return "Squares"
+        case .fullwidth: return "Wide"
+        case .smallCaps: return "Small caps"
+        case .strikethrough: return "Strikethrough"
+        case .underline: return "Underline"
         }
     }
 

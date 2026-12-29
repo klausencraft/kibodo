@@ -74,11 +74,11 @@ extension Layouts {
 
         public var title: String {
             switch self {
-            case .language: return "Sprachspezifische Zeichen"
-            case .otherLanguages: return "Zeichen anderer aktiver Sprachen"
-            case .numbers: return "Ziffern (obere Reihe)"
-            case .symbols: return "Sonderzeichen"
-            case .actions: return "Schnellaktionen"
+            case .language: return "Language keys"
+            case .otherLanguages: return "Characters from other enabled languages"
+            case .numbers: return "Numbers (top row)"
+            case .symbols: return "Special characters"
+            case .actions: return "Quick actions"
             }
         }
     }
