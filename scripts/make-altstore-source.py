@@ -21,7 +21,7 @@ def main():
         releases = json.loads(subprocess.check_output(['gh', 'api', f'repos/{repo}/releases', '--paginate']))
     owner, name = repo.split('/')
     pages = f'https://{owner.lower()}.github.io/{name}'
-    app_id = os.environ.get('APP_BUNDLE_ID', 'app.tippwerk')
+    app_id = os.environ.get('APP_BUNDLE_ID', 'app.kibodo')
 
     versions = []
     for r in releases:

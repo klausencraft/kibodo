@@ -87,10 +87,3 @@ Built on [AOSP LatinIME](https://android.googlesource.com/platform/packages/inpu
 [llama.cpp](https://github.com/ggml-org/llama.cpp) and open data. See [all credits](guide/CREDITS.md).
 
 Licensed under the [Apache License 2.0](LICENSE.md).
-
-## Releasing to TestFlight
-
-`ptf` from [@klausencraft/scripts](https://github.com/klausencraft/scripts#testflight) reads
-`testflight.conf`. It needs `xcodegen`. Once, by hand: register the App Group `group.app.kibodo`, turn
-it on for the App IDs `app.kibodo` and `app.kibodo.keyboard`, and create the app in App Store Connect.
-Then `ptf --dry-run`, and `ptf` on a clean `main`.
