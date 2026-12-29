@@ -50,7 +50,7 @@
   actions appear.
 - Normal, one-handed and split keyboard (per orientation); resize by dragging in the keyboard
   or in the app.
-- Space-bar cursor control, hold space to switch language, swipe delete (swipe back
+- Space-bar cursor control, a language key (or hold space) to switch language, swipe delete (swipe back
   or tap ↺ in the suggestions to restore), swipe down on the suggestions to hide the keyboard. In login fields an AutoFill chip switches to the system
   keyboard.
 - Themes, dark mode first: System, Tippwerk (graphite and signal orange), Wortlaut (green-black

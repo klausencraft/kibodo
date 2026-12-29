@@ -30,6 +30,23 @@ final class LayoutTests: XCTestCase {
         }
     }
 
+    /// The language key sits after the emoji key, and only the space bar gets narrower.
+    func testLanguageKey() {
+        for base in [Layouts.qwerty(showGlobe: false), Layouts.symbols(showGlobe: false)] {
+            let layout = Layouts.withLanguageKey(base)
+            let bottom = layout.rows.last!.keys.map(\.action)
+            XCTAssertEqual(bottom.firstIndex(of: .language), bottom.firstIndex(of: .emoji)! + 1)
+            XCTAssertEqual(layout.rows.dropLast(), base.rows.dropLast())
+            let before = PlacedLayout.place(base, width: 390, rowHeight: 54)
+            let after = PlacedLayout.place(layout, width: 390, rowHeight: 54)
+            func width(_ p: PlacedLayout, _ a: KeyAction) -> Double {
+                p.keys.first { $0.spec.action == a && $0.frame.y == p.keys.last!.frame.y }!.frame.width
+            }
+            XCTAssertLessThan(width(after, .space), width(before, .space))
+            XCTAssertEqual(width(after, .enter), width(before, .enter), accuracy: 0.01)
+        }
+    }
+
     func testEmojiKeyReplacesLanguageKey() {
         let actions = Layouts.german(showGlobe: false).rows.last!.keys.map(\.action)
         XCTAssertTrue(actions.contains(.emoji))

@@ -153,6 +153,7 @@ struct LanguagesPage: View {
     @AppStorage(K.language.rawValue, store: store) private var language = "en"
     @State private var enabledLanguages = Set(store.stringArray(forKey: K.enabledLanguages.rawValue) ?? ["en"])
     @State private var layouts = store.dictionary(forKey: K.letterLayouts.rawValue) as? [String: String] ?? [:]
+    @AppStorage(K.languageKey.rawValue, store: store) private var languageKey = true
 
     private func binding(for id: String) -> Binding<Bool> {
         Binding(get: { enabledLanguages.contains(id) }, set: { on in
@@ -176,10 +177,13 @@ struct LanguagesPage: View {
                         Text(name).tag(id)
                     }
                 }
+                if enabledLanguages.count > 1 {
+                    Toggle("Language key", isOn: $languageKey)
+                }
             } header: {
                 Text("Languages")
             } footer: {
-                Text("Enabled languages get a layout, dictionary and emoji suggestions. In the keyboard, touch and hold the space bar to switch. At least one language stays on.")
+                Text("Enabled languages get a layout, dictionary and emoji suggestions. In the keyboard, tap the language key or touch and hold the space bar to switch. At least one language stays on.")
             }
             Section {
                 ForEach(settingsLanguages.filter { enabledLanguages.contains($0.0) }, id: \.0) { id, name in
