@@ -182,13 +182,13 @@ final class LanguageTests: XCTestCase {
         sug.personalWords = ["Kibodoisch"]
         let logic = InputLogic(suggester: sug)
         let doc = FakeDoc()
-        for ch in "tippw" { logic.onCharacter(String(ch), in: doc) }
+        for ch in "kibod" { logic.onCharacter(String(ch), in: doc) }
         XCTAssertTrue(logic.suggestions.candidates.contains("Kibodoisch"))
 
         // Blocking removes it immediately without losing the active composing word.
         sug.blacklist.insert("kibodoisch")
         logic.removeBlockedSuggestion("Kibodoisch", in: doc)
-        XCTAssertEqual(logic.composer.typedWord, "tippw")
+        XCTAssertEqual(logic.composer.typedWord, "kibod")
         XCTAssertFalse(logic.suggestions.candidates.contains("Kibodoisch"))
 
         // Unblocking restores it cleanly.

@@ -21,7 +21,7 @@ final class VoiceVocabularyCorrectorTests: XCTestCase {
 
     func testRestoresPersonalWordsAndPreservesPunctuation() {
         let personal = ["Kibodo", "Claudia", "Meyer", "Lukas"]
-        let input = "Hallo Klaudia, ich schreibe mit Tipwerk an Lucas Maier!"
+        let input = "Hallo Klaudia, ich schreibe mit Kibbodo an Lucas Maier!"
         let result = VoiceVocabularyCorrector.apply(to: input, personalWords: personal, language: "de")
         XCTAssertEqual(result, "Hallo Claudia, ich schreibe mit Kibodo an Lukas Meyer!")
     }
@@ -53,7 +53,7 @@ final class VoiceVocabularyCorrectorTests: XCTestCase {
 
     func testEnglishPhoneticMatching() {
         let personal = ["Kubernetes", "Kibodo", "Phillip"]
-        let input = "I deploy Kuberneetes and chat with Filip on Tipwerk."
+        let input = "I deploy Kuberneetes and chat with Filip on Kibbodo."
         let result = VoiceVocabularyCorrector.apply(to: input, personalWords: personal, language: "en")
         XCTAssertEqual(result, "I deploy Kubernetes and chat with Phillip on Kibodo.")
     }
