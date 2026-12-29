@@ -19,7 +19,7 @@ final class ProxyDocument: TextDocument {
 final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate {
     /// Languages with a bundled AOSP LatinIME dictionary (`main_*.dict`).
     enum Language: String, CaseIterable {
-        case de, en, es, fr, it, pt_br, ru
+        case de, en, es, fr, it, pt_br, ro, ru
         var displayName: String {
             switch self {
             case .de: "Deutsch"
@@ -28,6 +28,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
             case .fr: "Français"
             case .it: "Italiano"
             case .pt_br: "Português"
+            case .ro: "Română"
             case .ru: "Русский"
             }
         }
@@ -41,6 +42,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
             case .fr: "fr_FR"
             case .it: "it_IT"
             case .pt_br: "pt_BR"
+            case .ro: "ro_RO"
             case .ru: "ru_RU"
             }
         }
@@ -130,6 +132,9 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
     private let lmWaitLimit: TimeInterval = 0.8
     private var transformerEnabled = true
     private lazy var suggester = Suggester()
+    /// Which spelling plain letters mean in Romanian ("sa" -> "să"), loaded when Romanian is used.
+    private lazy var romanianAccents = Bundle.main.url(forResource: "ro_accents", withExtension: "txt")
+        .flatMap(AccentContext.init(url:))
     /// The one queue for the native dictionaries, the LM and the swipe decoder (none is thread safe):
     /// suggestions and swipes are computed there, off the main thread. The main thread changes
     /// the suggester and opens/closes dictionaries only inside `engine.sync` (see `withEngine`).
@@ -1080,6 +1085,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
         } else {
             resolved = localUserHistoryBaseStatic
         }
+        if let resolved { KeyboardSettings.excludeFromBackup(resolved) }
         userHistoryBaseLock.lock()
         cachedUserHistoryBase = (hasFullAccess, resolved)
         userHistoryBaseLock.unlock()
@@ -1384,12 +1390,12 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
         guard Dictation.isSupported else { showToast(String(localized: "Voice input needs iOS 26")); return }
         guard hasFullAccess else { showToast(String(localized: "Voice input needs Full Access")); return }
         guard Dictation.modelReady else {
-            showToast(String(localized: "Download the speech model in Tippwerk"))
+            showToast(String(localized: "Download the speech model in Kibodo"))
             openContainerApp(Dictation.settingsURL)
             return
         }
         guard Dictation.microphoneAllowed else {
-            showToast(String(localized: "Allow the microphone in Tippwerk"))
+            showToast(String(localized: "Allow the microphone in Kibodo"))
             openContainerApp(Dictation.settingsURL)
             return
         }
@@ -1772,6 +1778,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
         openUserHistories()
         strip.quotes = switch language.rawValue {
         case "de": ("„", "“")
+        case "ro": ("„", "”")
         case "fr": ("« ", " »")
         case "ru", "es", "it": ("«", "»")
         default: ("“", "”")
@@ -1792,6 +1799,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
         let swipeExtraURL: URL? = (language == .de)
             ? Bundle.main.url(forResource: "de_modern_swipe", withExtension: "txt")
             : nil
+        let accentContext = language == .ro ? romanianAccents : nil
         let curUserHistory = userHistories[language]
         let curPrimary = dictionaries[language]
         let curSupplement = supplementDictionaries[language]
@@ -1805,6 +1813,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
             suggester.primary = curPrimary
             suggester.supplement = curSupplement
             suggester.supplementSwipeURL = swipeExtraURL
+            suggester.accentContext = accentContext
             suggester.extras = curExtras
             suggester.spellingRules = spellingRules
             suggester.secondary = secondary
@@ -2103,6 +2112,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
             if typingRecorder != nil { typingRecorder?.flush(wait: true); typingRecorder = nil; logic.recorder = nil }
             return
         }
+        KeyboardSettings.excludeFromBackup(dir)
         let recorder = typingRecorder ?? TypingRecorder(directory: dir)
         typingRecorder = recorder
         recorder.language = language.rawValue

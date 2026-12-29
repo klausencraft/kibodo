@@ -33,11 +33,22 @@ jobs:
       - name: Install XcodeGen
         run: brew install xcodegen
 
+      - name: No network calls in our code
+        run: scripts/check-privacy.sh
+
       - name: Engine tests
         run: scripts/fetch-deps.sh && swift test
 
       - name: Build IPA
         run: scripts/build-unsigned-ipa.sh
+
+      - name: Network symbols in the built app (for information)
+        run: |
+          find build/ipa/dd/Build/Products/Release-iphoneos/Tippwerk.app -type f | while read -r f; do
+            file "$f" | grep -q Mach-O || continue
+            echo "== $f"
+            nm -u "$f" | grep -E '_(socket|connect|getaddrinfo|sendto|dlopen|nw_.*|CFSocket.*|CFStream.*|OBJC_CLASS_._(NSURLSession.*|WK.*|NW.*|CK.*))$' || echo "none"
+          done
 
       - uses: actions/upload-artifact@v4
         with:

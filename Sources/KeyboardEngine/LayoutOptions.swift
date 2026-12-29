@@ -40,6 +40,7 @@ extension Layouts {
         case "fr": return moreFR
         case "it": return moreIT
         case "pt_br": return morePT
+        case "ro": return moreRO
         case "ru": return moreRU
         default: return moreEN
         }

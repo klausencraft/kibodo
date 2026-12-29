@@ -13,7 +13,7 @@ xcodegen generate
 open Tippwerk.xcodeproj          # pick your iPhone, Run
 ```
 
-`Config/Local.xcconfig` is git-ignored. It sets the app's bundle ID (default `com.tippwerk.App`); the
+`Config/Local.xcconfig` is git-ignored. It sets the app's bundle ID (default `app.kibodo`); the
 keyboard becomes `<id>.keyboard` and the App Group `group.<id>`.
 
 The German language model (`models/open/de_tippwerk_q4_0_emb8.gguf`) and the swipe model
@@ -21,8 +21,32 @@ The German language model (`models/open/de_tippwerk_q4_0_emb8.gguf`) and the swi
 `scripts/train_tippwerk_lm.py` and `scripts/train_neural_swipe.py`. Without them the keyboard
 builds and works with dictionary autocorrect and the elastic swipe decoder.
 
-`scripts/testflight.sh` archives a Release build and uploads it to TestFlight
-(`APP_BUNDLE_ID=… scripts/testflight.sh` for another bundle ID).
+## Releasing to TestFlight
+
+```sh
+ptf                 # from a clean main; --dry-run stops before the upload
+ptf --watch         # publish whatever reaches main
+```
+
+[`ptf`](https://github.com/klausencraft/scripts#testflight) is the command for all our apps, and
+`testflight.conf` describes this one. It fetches the dependencies, generates the Xcode project, archives,
+signs, validates, uploads, and tags the commit, such as `ios-1.0.0-140`. The version is
+`MARKETING_VERSION` in `project.yml`, the build number is the number of commits. A changed bundle ID also
+has to go into `testflight.conf` and the App Group in `project.yml`.
+
+Once, on a Mac where `ptf` works for another app:
+
+1. `brew install xcodegen`.
+2. The API key ids: `ASC_KEY_ID` and `ASC_ISSUER_ID` in `~/.appstoreconnect/testflight.env`, or in
+   `.env.testflight` here, which git ignores.
+3. Under [App Groups](https://developer.apple.com/account/resources/identifiers/list/applicationGroup),
+   register `group.app.kibodo`.
+4. Under [App IDs](https://developer.apple.com/account/resources/identifiers/list/bundleId), register
+   `app.kibodo` and `app.kibodo.keyboard`, and turn on App Groups with that group for both.
+5. In App Store Connect, create the app with the bundle ID `app.kibodo`.
+6. `ptf --dry-run`.
+
+`scripts/testflight.sh` is the one from Tippwerk, which doesn't need `ptf`.
 
 ## Install without building (sideloading)
 

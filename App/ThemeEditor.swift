@@ -277,7 +277,7 @@ struct ThemePreview: View {
     }
 
     private var space: some View {
-        Text(verbatim: "Tippwerk DE")
+        Text(verbatim: "Kibodo DE")
             .font(.system(size: 13))
             .foregroundStyle(Color(rgb: palette.secondaryLabel))
             .frame(maxWidth: .infinity, minHeight: 38)

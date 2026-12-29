@@ -137,9 +137,9 @@ enum Backup {
         return archive
     }
 
-    /// "Tippwerk Backup 2026-11-20".
+    /// "Kibodo Backup 2026-11-20".
     static var fileName: String {
-        String(localized: "Tippwerk Backup \(Date().formatted(.iso8601.year().month().day()))")
+        String(localized: "Kibodo Backup \(Date().formatted(.iso8601.year().month().day()))")
     }
 
     private static func compress(_ folder: URL, to archive: URL) throws {

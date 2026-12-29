@@ -20,7 +20,7 @@ packages:
   # Voice input: Parakeet speech recognition on CoreML (app and keyboard).
   FluidAudio:
     url: https://github.com/FluidInference/FluidAudio
-    exactVersion: 0.18.4
+    revision: e0c6103bc87a88d25276cad491c86e757f58c865  # 0.18.4
 targets:
   Tippwerk:
     type: application
@@ -31,7 +31,7 @@ targets:
     entitlements:
       path: App/Tippwerk.entitlements
       properties:
-        com.apple.security.application-groups: [group.$(APP_BUNDLE_ID)]
+        com.apple.security.application-groups: [group.app.kibodo]
     dependencies:
       - target: TippwerkExtension
         embed: true
@@ -45,13 +45,13 @@ targets:
     info:
       path: App/Info.plist
       properties:
-        CFBundleDisplayName: Tippwerk
+        CFBundleDisplayName: Kibodo
         AppGroup: group.$(APP_BUNDLE_ID)
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
         ITSAppUsesNonExemptEncryption: false
-        NSMicrophoneUsageDescription: Tippwerk records your voice for offline voice input. Speech is recognized on this iPhone.
+        NSMicrophoneUsageDescription: Kibodo records your voice for offline voice input. Speech is recognized on this iPhone.
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         CFBundleURLTypes:
@@ -70,7 +70,7 @@ targets:
     entitlements:
       path: Keyboard/Keyboard.entitlements
       properties:
-        com.apple.security.application-groups: [group.$(APP_BUNDLE_ID)]
+        com.apple.security.application-groups: [group.app.kibodo]
     postCompileScripts:
       # .dict would be treated as a plist by Xcode's resource phase -> copy verbatim instead.
       - name: Copy dictionaries and models
@@ -84,9 +84,12 @@ targets:
           done
           # Emoji data: GitHub gemoji (MIT) + Unicode CLDR annotations
           cp "$SRCROOT/Resources/emoji/gemoji.json" "$dest/"
-          for l in de en es fr it pt_br ru; do
+          for l in de en es fr it pt_br ro ru; do
             cp "$SRCROOT/Resources/emoji/emoji_keywords_$l.json" "$dest/"
           done
+          # Romanian (Rospell + wordfreq, scripts/build_ro_dict.py)
+          cp "$SRCROOT/models/ro_kibodo.dict" "$dest/main_ro.dict"
+          cp "$SRCROOT/Resources/ro_accents.txt" "$dest/"
           # Modern German extended dictionary (Helium314 2023, 1.34M entries, CC BY 4.0)
           if [ -f "$SRCROOT/models/de_extended.dict" ]; then
             cp "$SRCROOT/models/de_extended.dict" "$dest/"
@@ -123,7 +126,10 @@ targets:
           - $(SRCROOT)/Resources/emoji/emoji_keywords_fr.json
           - $(SRCROOT)/Resources/emoji/emoji_keywords_it.json
           - $(SRCROOT)/Resources/emoji/emoji_keywords_pt_br.json
+          - $(SRCROOT)/Resources/emoji/emoji_keywords_ro.json
           - $(SRCROOT)/Resources/emoji/emoji_keywords_ru.json
+          - $(SRCROOT)/models/ro_kibodo.dict
+          - $(SRCROOT)/Resources/ro_accents.txt
           - $(SRCROOT)/models/de_extended.dict
           - $(SRCROOT)/Resources/de_modern_swipe.txt
           - $(SRCROOT)/models/open/de_tippwerk_q4_0_emb8.gguf
@@ -136,6 +142,8 @@ targets:
           - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/main_fr.dict
           - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/main_it.dict
           - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/main_pt_br.dict
+          - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/main_ro.dict
+          - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/ro_accents.txt
           - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/main_ru.dict
           - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/gemoji.json
           - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/emoji_keywords_de.json
@@ -144,6 +152,7 @@ targets:
           - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/emoji_keywords_fr.json
           - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/emoji_keywords_it.json
           - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/emoji_keywords_pt_br.json
+          - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/emoji_keywords_ro.json
           - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/emoji_keywords_ru.json
           - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/de_extended.dict
           - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/de_modern_swipe.txt
@@ -157,7 +166,7 @@ targets:
     info:
       path: Keyboard/Info.plist
       properties:
-        CFBundleDisplayName: Tippwerk
+        CFBundleDisplayName: Kibodo
         AppGroup: group.$(APP_BUNDLE_ID)
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
@@ -169,7 +178,7 @@ targets:
             PrefersRightToLeft: false
             PrimaryLanguage: de-DE
             RequestsOpenAccess: true
-        NSMicrophoneUsageDescription: Tippwerk records your voice for offline voice input. Speech is recognized on this iPhone.
+        NSMicrophoneUsageDescription: Kibodo records your voice for offline voice input. Speech is recognized on this iPhone.
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).keyboard

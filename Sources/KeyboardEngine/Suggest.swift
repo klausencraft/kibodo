@@ -277,6 +277,8 @@ public final class Suggester {
     /// Optional URL to a `word\tfreq` swipe supplement file (`de_modern_swipe.txt`) streamed
     /// straight into the packed UTF-8 trie arena with zero permanent RAM retained outside the trie.
     public var supplementSwipeURL: URL?
+    /// Chooses between valid spellings that differ only in accents or a hyphen (Romanian).
+    public var accentContext: AccentContext?
     /// Which engine produced the last swipe's words (debug recording).
     public private(set) var lastGestureEngine = ""
     /// Spelling help for the primary language. Default: all rules (German); the keyboard sets
@@ -520,7 +522,16 @@ public final class Suggester {
                 lastGestureEngine = usingNeural ? "neural-ctc + lm" : "elastic-shark + lm"
             }
         }
-        return finishGestureWords(scored.map(\.word), primary: primary, maxCount: maxCount, skipGermanEszett: secActive)
+        var words = finishGestureWords(scored.map(\.word), primary: primary, maxCount: maxCount, skipGermanEszett: secActive)
+        // A swipe can't tell "fata" from "față": the word before does.
+        if !secActive, let accentContext, let first = words.first,
+           let spelling = accentContext.spelling(ofGuess: first, context: context, isValid: { primary.isValidWord($0) }),
+           !blacklist.contains(spelling) {
+            words.removeAll { $0.lowercased() == spelling }
+            words.insert(first.first?.isUppercase == true ? spelling.prefix(1).uppercased() + spelling.dropFirst() : spelling, at: 0)
+            words = Array(words.prefix(maxCount))
+        }
+        return words
     }
 
     /// Neural CoreML CTC decoding across primary + learned + extra (+ optional secondary) dicts,
@@ -937,6 +948,27 @@ public final class Suggester {
             let w = (contracted.first?.isUppercase == true) ? contracted : transform(contracted)
             promoteCorrection(w, rawWord: contracted, isPrimary: !secondaryContextActive, caseInsensitiveDedupe: true)
             contractionFix = true
+        }
+        // Plain letters that stand for several valid words ("sa" -> "să" or "s-a", "casa" -> "casă").
+        // A word learned from typing doesn't stop this: both spellings get learned.
+        if composer.isComposing, !contractionFix, mode != .off, !secondaryContextActive, let accentContext,
+           !personalLower.contains(consideredLower), !isValidInExtras(considered),
+           let spelling = accentContext.spelling(of: considered, context: context ?? "",
+                                                 isValid: { primary.isValidWord($0) }),
+           !blacklist.contains(spelling) {
+            promoteCorrection(transform(spelling), rawWord: spelling, caseInsensitiveDedupe: true)
+            contractionFix = true
+        }
+        // The same for the word a typo is corrected to: "cssa" after "o" -> "casă", not "casa".
+        if composer.isComposing, !contractionFix, !umlautFix, !secondaryContextActive, let accentContext,
+           let first = list.first, first.isPrimary, first.raw.word.count == considered.count,
+           !primary.isValidWord(considered), !primary.isValidWord(consideredLower),
+           let spelling = accentContext.spelling(ofGuess: first.raw.word, context: context ?? "",
+                                                 isValid: { primary.isValidWord($0) }),
+           !blacklist.contains(spelling) {
+            list.removeAll { $0.raw.word.lowercased() == spelling }
+            list.insert((transform(spelling), RawSuggestion(word: spelling, score: first.raw.score,
+                                                            kindAndFlags: first.raw.kindAndFlags), true), at: 0)
         }
         // English pronoun "i" / "i'm" / "i'll" / "i've" / "i'd" -> "I…": the lower-case form is in the
         // dictionary, so nothing else would correct it.

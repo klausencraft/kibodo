@@ -55,13 +55,15 @@ Free, open source and without ads.
 Swipe left on backspace to delete, and back to restore. Voice input runs offline too, after a
 one-time model download (iOS 26 or later).
 
-**Languages:** German, English, Spanish, French, Italian, Portuguese (BR) and Russian. German has its
+**Languages:** German, English, Spanish, French, Italian, Portuguese (BR), Romanian and Russian. German has its
 own language model, trained for this project.
 
 ## Privacy
 
-The keyboard contains no networking code. The app only goes online to download the optional speech
-model. **Allow Full Access** is needed for copy and paste, haptics and voice input; what you type
+Neither the app's nor the keyboard's own code sends anything (`scripts/check-privacy.sh` checks this on
+every build). The app only goes online to download the optional speech model from Hugging Face. The speech
+library linked into the keyboard could download models too; that is switched off there. Learned words are
+kept out of iCloud and computer backups. **Allow Full Access** is needed for copy and paste, haptics and voice input; what you type
 still never leaves the device.
 
 ## Get started

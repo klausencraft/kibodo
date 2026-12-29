@@ -223,12 +223,12 @@ private struct WelcomeStep: View {
                         .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
                         .shadow(color: .black.opacity(0.25), radius: 12, y: 6)
                         .padding(.top, 64)
-                    Text(verbatim: "Tippwerk").font(.largeTitle.bold())
+                    Text(verbatim: "Kibodo").font(.largeTitle.bold())
                     Text("Offline-Tastatur mit lokaler KI für dein iPhone.")
                         .font(.title3).foregroundStyle(.secondary).multilineTextAlignment(.center)
                     VStack(alignment: .leading, spacing: 16) {
                         Feature(symbol: "lock.shield", title: "Private",
-                                text: "Everything runs on your iPhone. The keyboard contains no network code.")
+                                text: "Everything runs on your iPhone. The keyboard never sends what you type.")
                         Feature(symbol: "text.badge.checkmark", title: "Smart typing",
                                 text: "Autocorrect, suggestions and a language model that understands the sentence.")
                         Feature(symbol: "hand.draw", title: "Swipe typing",
@@ -279,7 +279,7 @@ private struct EnableStep: View {
             VStack(alignment: .leading, spacing: 14) {
                 Instruction(number: 1, text: "Tap **Open Settings** below.")
                 Instruction(number: 2, text: "Tap **Keyboards**.")
-                Instruction(number: 3, text: "Turn on **Tippwerk**.", done: status.keyboardEnabled)
+                Instruction(number: 3, text: "Turn on **Kibodo**.", done: status.keyboardEnabled)
                 Instruction(number: 4, text: "Turn on **Allow Full Access** and confirm with **Allow** (recommended).",
                             done: status.fullAccessSeen)
                 Instruction(number: 5, text: "Come back to this app.")
@@ -313,7 +313,7 @@ private struct FullAccessInfo: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Why Full Access?").font(.title2.bold())
-            Text("iOS asks for it for every keyboard that shares data with its app. With it, Tippwerk can:")
+            Text("iOS asks for it for every keyboard that shares data with its app. With it, Kibodo can:")
                 .foregroundStyle(.secondary)
             VStack(alignment: .leading, spacing: 12) {
                 Label("Settings from this app reach the keyboard right away", systemImage: "gearshape")
@@ -321,7 +321,7 @@ private struct FullAccessInfo: View {
                 Label("Paste, copy and cut in the keyboard", systemImage: "doc.on.clipboard")
                 Label("Haptic feedback", systemImage: "iphone.radiowaves.left.and.right")
             }
-            Label("The keyboard contains no network code, so nothing you type can leave the device.",
+            Label("The keyboard never sends what you type. Without Full Access, iOS also blocks it from the network.",
                   systemImage: "lock.shield")
                 .font(.footnote).foregroundStyle(.secondary)
             PrimaryButton(title: "OK") { dismiss() }.padding(.top, 8)
@@ -364,7 +364,7 @@ private struct SettingsMockup: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            MockCaption(text: "Settings › Tippwerk")
+            MockCaption(text: "Settings › Kibodo")
             HStack(spacing: 12) {
                 Image(systemName: "keyboard").font(.footnote.weight(.semibold)).foregroundStyle(.white)
                     .frame(width: 28, height: 28)
@@ -381,7 +381,7 @@ private struct SettingsMockup: View {
 
             MockCaption(text: "Keyboards")
             VStack(spacing: 0) {
-                HStack { Text(verbatim: "Tippwerk"); Spacer(); MockSwitch() }
+                HStack { Text(verbatim: "Kibodo"); Spacer(); MockSwitch() }
                     .padding(.horizontal, 14).padding(.vertical, 9)
                 Divider().padding(.leading, 14)
                 HStack { Text("Allow Full Access"); Spacer(); MockSwitch() }
@@ -394,7 +394,7 @@ private struct SettingsMockup: View {
         .background(Color(uiColor: .systemGroupedBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(.quaternary))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("In Settings, open Tippwerk, then Keyboards, and turn on Tippwerk and Allow Full Access.")
+        .accessibilityLabel("In Settings, open Kibodo, then Keyboards, and turn on Kibodo and Allow Full Access.")
     }
 
     private var highlight: some View {
@@ -446,7 +446,7 @@ private struct GlobeMenuMockup: View {
                 Divider()
                 menuRow(Text(verbatim: "English"))
                 menuRow(Text("Emoji"))
-                Text(verbatim: "Tippwerk").fontWeight(.semibold)
+                Text(verbatim: "Kibodo").fontWeight(.semibold)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 .foregroundStyle(.white)
                 .padding(.horizontal, 14).padding(.vertical, 9)
@@ -462,7 +462,7 @@ private struct GlobeMenuMockup: View {
         .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(.quaternary))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Touch and hold the globe at the bottom left of the keyboard, then choose Tippwerk.")
+        .accessibilityLabel("Touch and hold the globe at the bottom left of the keyboard, then choose Kibodo.")
     }
 
     private func menuRow(_ text: Text) -> some View {
@@ -579,7 +579,7 @@ private struct TryItStep: View {
     var body: some View {
         // No autofocus: the keyboard would cover the picture of how to switch to Tippwerk.
         StepPage(symbol: "character.cursor.ibeam", title: "Try it out",
-                 subtitle: "Tap the field below. If another keyboard shows up, touch and hold 🌐 at the bottom left and choose Tippwerk.") {
+                 subtitle: "Tap the field below. If another keyboard shows up, touch and hold 🌐 at the bottom left and choose Kibodo.") {
             GlobeMenuMockup()
             TextField("Type something …", text: $text, axis: .vertical)
                 .lineLimit(3...6)

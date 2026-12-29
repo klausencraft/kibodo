@@ -21,3 +21,6 @@ vendor-bin/
 __pycache__/
 *.pyc
 runs/
+
+# App Store Connect API key ids for ptf.
+.env.testflight

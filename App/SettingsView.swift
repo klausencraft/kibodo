@@ -147,7 +147,7 @@ private typealias K = KeyboardSettings.Key
 
 /// Languages with a bundled dictionary (same list as the keyboard's `Language`).
 let settingsLanguages = [("de", "Deutsch"), ("en", "English"), ("es", "Español"), ("fr", "Français"),
-                         ("it", "Italiano"), ("pt_br", "Português (BR)"), ("ru", "Русский")]
+                         ("it", "Italiano"), ("pt_br", "Português (BR)"), ("ro", "Română"), ("ru", "Русский")]
 
 struct LanguagesPage: View {
     @AppStorage(K.language.rawValue, store: store) private var language = "en"
@@ -227,7 +227,7 @@ struct LanguageDetailPage: View {
                     }
                 }
             } footer: {
-                Text("Default is Tippwerk’s standard layout for the language (German: QWERTZ with umlauts, French: AZERTY). The language’s accents stay on long press with every layout.")
+                Text("Default is Kibodo’s standard layout for the language (German: QWERTZ with umlauts, French: AZERTY). The language’s accents stay on long press with every layout.")
             }
             Section {
                 Toggle("Enable multilingual typing for this language", isOn: Binding(get: { multilingual }, set: {
@@ -519,7 +519,7 @@ struct TypingPage: View {
             } header: {
                 Text("Contextual AI")
             } footer: {
-                Text("Tippwerk’s local on-device AI (German and English) uses sentence context for better typo corrections, capitalization and next-word predictions.")
+                Text("Kibodo’s local on-device AI (German and English) uses sentence context for better typo corrections, capitalization and next-word predictions.")
             }
             Section {
                 Toggle("Key preview", isOn: $keyPreview)
@@ -848,7 +848,7 @@ struct ThemePage: View {
                 CustomThemeStore.put(t)
                 customThemes = CustomThemeStore.all
             } catch {
-                importError = (error as? LocalizedError)?.errorDescription ?? String(localized: "This file is not a Tippwerk theme.")
+                importError = (error as? LocalizedError)?.errorDescription ?? String(localized: "This file is not a Kibodo theme.")
             }
         }
         .alert("Import failed", isPresented: Binding(get: { importError != nil }, set: { if !$0 { importError = nil } })) {
@@ -891,7 +891,7 @@ struct HelpPage: View {
             }
             Section {
                 Text("In password and phone number fields, iOS always shows its own keyboard.")
-                Text("In login forms, iOS often shows its keyboard for the email or user name too, so you can fill in saved passwords. You can usually switch to Tippwerk with 🌐.")
+                Text("In login forms, iOS often shows its keyboard for the email or user name too, so you can fill in saved passwords. You can usually switch to Kibodo with 🌐.")
                 Text("Password managers fill in logins through the bar above the Apple keyboard; custom keyboards can’t show it.")
                 Text("Some apps, such as banking apps, don’t allow other keyboards at all.")
             } header: {
@@ -904,7 +904,7 @@ struct HelpPage: View {
                 NavigationLink("Open-Source Licenses & Sources") { LicensesView() }
             }
             Section {
-                Text("Tippwerk läuft zu 100 % lokal auf deinem iPhone. Die Tastatur enthält keinen Netzwerkcode – nichts, was du tippst, verlässt dein Gerät.")
+                Text("Kibodo läuft zu 100 % lokal auf deinem iPhone. Die Tastatur sendet nie, was du tippst. Ins Netz geht nur die App, um das Sprachmodell zu laden.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }

@@ -79,7 +79,7 @@ struct ContentView: View {
                     }
                 }
             }
-            .navigationTitle(Text(verbatim: "Tippwerk"))
+            .navigationTitle(Text(verbatim: "Kibodo"))
             // Ways to put the keyboard away again: "Done" at the top, or scroll the list down.
             .scrollDismissesKeyboard(.interactively)
             .toolbar {
@@ -227,7 +227,7 @@ struct FullAccessSection: View {
                     Label("Requires Full Access", systemImage: "lock.fill")
                         .font(.headline).foregroundStyle(.orange)
                     Text(reason)
-                    Text("Not detected yet. Turn on **Allow Full Access** in Settings › Tippwerk › Keyboards, then open the keyboard once.")
+                    Text("Not detected yet. Turn on **Allow Full Access** in Settings › Kibodo › Keyboards, then open the keyboard once.")
                         .foregroundStyle(.secondary)
                 }
                 .font(.subheadline)
@@ -245,14 +245,14 @@ private struct SetupHint: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             if !status.keyboardEnabled {
-                Label("Tippwerk isn’t turned on as a keyboard", systemImage: "exclamationmark.triangle.fill")
+                Label("Kibodo isn’t turned on as a keyboard", systemImage: "exclamationmark.triangle.fill")
                     .font(.headline).foregroundStyle(.orange)
-                Text("In Settings › Tippwerk › Keyboards, turn on **Tippwerk** and **Allow Full Access**.")
+                Text("In Settings › Kibodo › Keyboards, turn on **Kibodo** and **Allow Full Access**.")
                     .font(.subheadline).foregroundStyle(.secondary)
             } else {
                 Label("Full Access not detected", systemImage: "lock.fill")
                     .font(.headline).foregroundStyle(.orange)
-                Text("Without it, the keyboard can’t read the settings from this app, paste or vibrate. Turn on **Allow Full Access** in Settings › Tippwerk › Keyboards, then open the keyboard once.")
+                Text("Without it, the keyboard can’t read the settings from this app, paste or vibrate. Turn on **Allow Full Access** in Settings › Kibodo › Keyboards, then open the keyboard once.")
                     .font(.subheadline).foregroundStyle(.secondary)
             }
             Button("Open Settings") {

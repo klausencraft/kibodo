@@ -213,7 +213,7 @@ final class KeyboardDictation {
             Self.releaseAudioSession()
             Dictation.log("keyboard capture failed: \(message)")
             if message.hasPrefix("NotAllowedError") {
-                onEvent?(.failed(String(localized: "Allow the microphone in Tippwerk › Voice Input"), .openApp))
+                onEvent?(.failed(String(localized: "Allow the microphone in Kibodo › Voice Input"), .openApp))
             } else {
                 onEvent?(.failed(String(localized: "The microphone could not be started."), .retry))
             }
@@ -432,6 +432,11 @@ private final class Resampler {
 @MainActor
 final class SpeechModel {
     static let shared = SpeechModel()
+
+    /// The keyboard only reads the model the app downloaded. FluidAudio can also download models;
+    /// this switches its network access off in the keyboard's process.
+    private init() { ModelHub.offlineMode = true }
+
     private var loaded: (model: Dictation.Model, manager: AsrManager)?
     private var loading: (model: Dictation.Model, task: Task<AsrManager, Error>)?
 
@@ -578,6 +583,7 @@ private final class WebCapture: NSObject, WKNavigationDelegate, WKUIDelegate, WK
 
     init(host: UIView) {
         let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = .nonPersistent()
         configuration.allowsInlineMediaPlayback = true
         configuration.mediaTypesRequiringUserActionForPlayback = []
         webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 2, height: 2), configuration: configuration)
@@ -640,8 +646,11 @@ private final class WebCapture: NSObject, WKNavigationDelegate, WKUIDelegate, WK
         }
     }
 
+    /// The page may run its own script and nothing else: the policy blocks every request, so the
+    /// recording can only go to the message handler.
     private static let page = """
-    <!doctype html><meta charset="utf-8"><script>
+    <!doctype html><meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'"><script>
     let ctx, stream, source, node, running = false, stopTimer = null;
     const post = (m) => webkit.messageHandlers.mic.postMessage(m);
     const base = { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false };

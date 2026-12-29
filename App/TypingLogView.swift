@@ -17,7 +17,7 @@ struct TypingLogPage: View {
             Section {
                 Toggle("Record typing data", isOn: $enabled)
             } footer: {
-                Text("Stores your taps (position on each key), the words you type, auto-corrections, undone corrections and swipes on this iPhone only, to measure and tune Tippwerk’s typo correction on real typing. Nothing is sent anywhere; you decide what to export. Paused in password, e-mail, URL, number and phone fields.")
+                Text("Stores your taps (position on each key), the words you type, auto-corrections, undone corrections and swipes on this iPhone only, to measure and tune Kibodo’s typo correction on real typing. Nothing is sent anywhere; you decide what to export. Paused in password, e-mail, URL, number and phone fields.")
             }
             Section {
                 LabeledContent("Days", value: "\(files.count)")
@@ -81,7 +81,7 @@ struct PerformancePage: View {
             FullAccessSection(reason: "The keyboard can only save its measurements with Full Access.")
             if d.isEmpty {
                 Section {
-                    Text("No measurements yet. Type a few sentences with Tippwerk, close the keyboard, then come back here.")
+                    Text("No measurements yet. Type a few sentences with Kibodo, close the keyboard, then come back here.")
                         .foregroundStyle(.secondary)
                 }
             } else {

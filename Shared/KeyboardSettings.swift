@@ -49,6 +49,15 @@ struct KeyboardSettings {
         return dir
     }()
 
+    /// Keeps a folder with typed text out of iCloud and computer backups (creating it if needed).
+    static func excludeFromBackup(_ directory: URL) {
+        var dir = directory
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? dir.setResourceValues(values)
+    }
+
     enum Key: String, CaseIterable {
         case autoCorrect, autoCorrectStrength, autoCapitalize, doubleSpacePeriod, predictions
         case learnWords, keyPreview, haptics, language, deleteSwipe
@@ -269,7 +278,7 @@ struct KeyboardSettings {
                      forKey: (landscape ? Key.sizeLandscape : Key.sizePortrait).rawValue)
     }
     /// Language ids with a bundled dictionary (same list as the keyboard's `Language`).
-    static let languageIds = ["de", "en", "es", "fr", "it", "pt_br", "ru"]
+    static let languageIds = ["de", "en", "es", "fr", "it", "pt_br", "ro", "ru"]
     /// Enabled multilingual languages (default: all bundled languages).
     static var multilingualBucket: Set<String> {
         if let ids = defaults.stringArray(forKey: Key.multilingualBucket.rawValue) { return Set(ids) }
@@ -326,6 +335,7 @@ enum SpellingRule: String, CaseIterable {
         "fr": accents,
         "it": accents,
         "pt_br": accents,
+        "ro": accents,
     ]
 
     static func applicable(to language: String) -> [SpellingRule] { byLanguage[language] ?? [] }

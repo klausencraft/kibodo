@@ -11,4 +11,6 @@ enum TestDicts {
     static let deExtended: LatinDictionary? = LatinDictionary(
         path: repoRoot.appendingPathComponent("models/de_extended.dict").path, locale: "de"
     )
+    static let ro: LatinDictionary = LatinDictionary(path: repoRoot.appendingPathComponent("models/ro_kibodo.dict").path, locale: "ro")!
+    static let roAccents: AccentContext = AccentContext(url: repoRoot.appendingPathComponent("Resources/ro_accents.txt"))!
 }
