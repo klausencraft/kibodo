@@ -49,6 +49,10 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback {
     /// Offered by long-pressing the space bar; `currentLanguage` indexes into it.
     var languageNames: [String] = []
     var currentLanguage = 0
+    /// Shown on the language key ("EN", "RO").
+    var languageCode = "" {
+        didSet { if oldValue != languageCode { setNeedsDisplay() } }
+    }
     var showsKeyPreview = true
     /// Long-press duration (setting, default 300 ms).
     var longPressDelay: TimeInterval = 0.3
@@ -375,6 +379,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback {
         case .alphabet: text = "ABC"; font = Self.fontSpecial16
         case .emoji: text = ""; symbol = "face.smiling"; drawActionsHint(in: r)
         case .nextKeyboard: text = ""; symbol = "globe"
+        case .language: text = languageCode
         case .quickAction: text = ""; symbol = quickActionSymbol; drawActionsHint(in: r)
         }
         var symbolColor = theme.label
@@ -459,7 +464,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback {
                 fire(state)  // react immediately, like the system keyboard
                 state.consumed = true
                 state.isModifierDragSource = true
-            case .symbolsShift, .alphabet:
+            case .symbolsShift, .alphabet, .language:
                 fire(state)  // react immediately, like the system keyboard
                 state.consumed = true
             case .space:
@@ -871,7 +876,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback {
     private func clickFeedback(for spec: KeySpec) {
         switch spec.action {
         case .delete: Feedback.click(.delete)
-        case .shift, .symbols, .symbolsShift, .alphabet, .space, .enter, .nextKeyboard: Feedback.click(.modifier)
+        case .shift, .symbols, .symbolsShift, .alphabet, .space, .enter, .nextKeyboard, .language: Feedback.click(.modifier)
         default: Feedback.click()
         }
     }
@@ -924,6 +929,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback {
         case .alphabet: return String(localized: "Letters")
         case .emoji: return KeyboardActionInfo.title("emoji")
         case .nextKeyboard: return String(localized: "Next keyboard")
+        case .language: return String(localized: "Switch language")
         case .quickAction: return quickActionTitle
         }
     }

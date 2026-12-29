@@ -13,6 +13,7 @@ public enum KeyAction: Equatable, Hashable {
     case emoji              // emoji panel (long-press space switches the language)
     case nextKeyboard       // system globe (only when the host requires it)
     case quickAction        // Configurable action key left of the space bar
+    case language           // Switches to the next enabled typing language
 }
 
 public struct KeySpec: Equatable {
@@ -127,6 +128,17 @@ public enum Layouts {
 
     /// Quick period key, in flick order: slide left for `,` then `!`, right for `?`.
     public static let quickPeriodKeys = ["!", ",", ".", "?"]
+
+    /// `layout` with the language key after the emoji key; the space bar gives up the room.
+    public static func withLanguageKey(_ layout: KeyboardLayout) -> KeyboardLayout {
+        var result = layout
+        for r in result.rows.indices {
+            if let i = result.rows[r].keys.firstIndex(where: { $0.action == .emoji }) {
+                result.rows[r].keys.insert(KeySpec(.language, width: 1), at: i + 1)
+            }
+        }
+        return result
+    }
 
     static func letters(_ s: String, _ more: [String: [String]]) -> [KeySpec] {
         s.split(separator: " ").map { .char(String($0), more[String($0)] ?? []) }

@@ -106,6 +106,8 @@ struct KeyboardSettings {
         /// Custom themes from the theme editor: JSON array of `CustomTheme` as a string.
         case customThemes
         case theme, oneHanded, enabledLanguages, transformerLM
+        /// Key in the bottom row that switches language (Bool, default on; two or more languages).
+        case languageKey
         /// Timestamp of the last "forget learned words" request from the app.
         case forgetLearnedWordsAt
         /// Opt-in on-device typing log for model evaluation (Bool, default off).

@@ -871,7 +871,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
         let holdRaw = KeyboardSettings.defaults.string(forKey: K.actionKeyHold.rawValue) ?? "voice"
         actionKeyHold = SuggestionStripView.Action(rawValue: holdRaw)
         keyboardView.quickActionHoldSymbol = actionKeyHold?.symbol
-        let layoutSig = "\(KeyboardSettings.defaults.dictionary(forKey: K.letterLayouts.rawValue) ?? [:])|\(KeyboardSettings.moreKeySources)|\(enabledLanguages)"
+        let layoutSig = "\(KeyboardSettings.defaults.dictionary(forKey: K.letterLayouts.rawValue) ?? [:])|\(KeyboardSettings.moreKeySources)|\(enabledLanguages)|\(KeyboardSettings.bool(.languageKey))"
         if numberRow != showsNumberRow || compact != compactNumberRow
             || period != quickPeriod || key != actionKey || layoutSig != layoutSignature {
             layoutSignature = layoutSig
@@ -1302,12 +1302,9 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
         case .keyboardMode: setPanel(panel == .keyboardModes ? .keys : .keyboardModes)
         case .resize: startResize()
         case .language:
-            let enabled = enabledLanguages
             // Only one language: the globe switches to the next keyboard instead (did nothing before).
-            guard enabled.count > 1 else { showToast(String(localized: "Only one language enabled")); return }
-            let i = enabled.firstIndex(of: language) ?? -1
-            keyboardView(keyboardView, didSelectLanguage: (i + 1) % enabled.count)
-            UserDefaults.standard.set(language.rawValue, forKey: "language")
+            guard enabledLanguages.count > 1 else { showToast(String(localized: "Only one language enabled")); return }
+            switchToNextLanguage()
         case .undo, .redo:
             lastEditKind = .other
             if action == .undo { document.undo() } else { document.redo() }
@@ -1822,6 +1819,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
         }
         keyboardView.languageNames = enabled.map(\.displayName)
         keyboardView.currentLanguage = enabled.firstIndex(of: language) ?? 0
+        keyboardView.languageCode = String(language.rawValue.prefix(2)).uppercased()
         // The language on the space bar.
         updateSpaceLabel()
         updateEmojiShortcuts()
@@ -2217,6 +2215,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
         let splitGap: Int
         let rowHeight: Int
         let globe: Bool
+        let languageKey: Bool
         let isDraggingSize: Bool
     }
     private var lastBuiltLayoutKey: BuiltLayoutKey?
@@ -2230,6 +2229,8 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
         guard width > 0 else { return }
         let globe = needsInputModeSwitchKey
         let others = enabledLanguages.filter { $0 != language }.map(\.rawValue)
+        // Not next to the system globe: the space bar would get too narrow.
+        let languageKey = !globe && !others.isEmpty && KeyboardSettings.bool(.languageKey)
         let letterLayoutId = KeyboardSettings.letterLayout(language.rawValue)
         let moreSources = KeyboardSettings.moreKeySources
         let splitGap = size.split && !(page == .letters && numberPad != nil) ? Double(width) * size.splitGap : 0
@@ -2248,6 +2249,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
             splitGap: Int((splitGap * 10).rounded()),
             rowHeight: Int((rowHeight * 10).rounded()),
             globe: globe,
+            languageKey: languageKey,
             isDraggingSize: isDraggingSize
         )
         guard builtKey != lastBuiltLayoutKey else { return }
@@ -2267,6 +2269,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
         case .symbols: layout = Layouts.symbols(showGlobe: globe)
         case .symbolsShift: layout = Layouts.symbolsShift(showGlobe: globe)
         }
+        if languageKey && numberPad == nil { layout = Layouts.withLanguageKey(layout) }
         if actionKey != .emoji { layout = layout.replacing(.emoji, with: .quickAction) }
         // Pages with fewer row units get taller rows, so the keyboard keeps its height.
         let rh = Double(rowHeight) * keysRowUnits / layout.rowUnits
@@ -2442,6 +2445,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
         case .alphabet: numberPad = nil; page = .letters; rebuildLayout()
         case .shift: break
         case .nextKeyboard: advanceToNextInputMode()
+        case .language: switchToNextLanguage()
         case .quickAction: break
         }
     }
@@ -2453,7 +2457,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
         switch key.action {
         case .character(let s) where s.first.map(InputLogic.isWordCharacter) == true: beginEdit(.typing)
         case .delete: beginEdit(.deleting)
-        case .shift, .symbols, .symbolsShift, .alphabet, .emoji, .nextKeyboard, .quickAction: break
+        case .shift, .symbols, .symbolsShift, .alphabet, .emoji, .nextKeyboard, .language, .quickAction: break
         default: beginEdit(.other)
         }
         switch key.action {
@@ -2473,6 +2477,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
         case .alphabet: numberPad = nil; page = .letters; rebuildLayout(); render()
         case .emoji: setPanel(.emoji)
         case .nextKeyboard: advanceToNextInputMode()
+        case .language: switchToNextLanguage()
         case .quickAction:
             perform(actionKey)
         }
@@ -2561,15 +2566,35 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
         }
     }
 
+    private func letterKeys(_ language: Language) -> [[KeyAction]] {
+        Layouts.letters(language: language.rawValue,
+                        layoutId: KeyboardSettings.letterLayout(language.rawValue), showGlobe: false)
+            .rows.map { $0.keys.map(\.action) }
+    }
+
+    private func switchToNextLanguage() {
+        let enabled = enabledLanguages
+        guard enabled.count > 1 else { return }
+        let i = enabled.firstIndex(of: language) ?? -1
+        keyboardView(keyboardView, didSelectLanguage: (i + 1) % enabled.count)
+    }
+
     func keyboardView(_ view: KeyboardView, didSelectLanguage index: Int) {
         let enabled = enabledLanguages
         guard enabled.indices.contains(index) else { return }
         let picked = enabled[index]
         guard picked != language else { return }
+        // Same letters in the same places (English and Romanian): the word being typed stays
+        // live, so it is corrected in the new language.
+        let sameKeys = letterKeys(language) == letterKeys(picked)
         language = picked
         applyLanguage()
         rebuildLayout()
-        logic.onExternalChange(in: document)
+        if sameKeys {
+            logic.refreshSuggestions(in: document)
+        } else {
+            logic.onExternalChange(in: document)
+        }
         updateReturnKey()
     }
 
