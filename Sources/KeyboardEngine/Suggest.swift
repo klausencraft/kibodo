@@ -408,7 +408,10 @@ public final class Suggester {
                 }
             }
         } else if !neuralOnly {
-            primary.prewarmGestureIndex(keyboard: keyboard)
+            // Every dictionary `classicGestureScored` searches, or the first swipe still builds it.
+            var dicts = [primary] + extras + (gestureMultilingual ? secondary : [])
+            if let userHistory { dicts.append(userHistory) }
+            for dict in dicts { dict.prewarmGestureIndex(keyboard: keyboard) }
         }
     }
 
