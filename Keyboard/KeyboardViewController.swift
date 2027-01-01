@@ -817,7 +817,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
         let lmStrength = Float(KeyboardSettings.defaults.object(forKey: K.lmStrength.rawValue) as? Double ?? 1)
         let localBlocked = UserDefaults.standard.stringArray(forKey: "localBlacklist") ?? []
         let blacklist = Set((KeyboardSettings.blacklist + localBlocked).map { $0.lowercased() })
-        let gestureMultilingual = KeyboardSettings.bool(.gestureMultilingual, default: true)
+        let gestureMultilingual = KeyboardSettings.swipesAllLanguages
         engine.async { [suggester] in
             suggester.mode = mode
             suggester.customThreshold = threshold
@@ -1802,6 +1802,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
                                           accentFixBeatsSecondary: rule(.accentFixBeatsSecondary))
         let enabled = enabledLanguages
         // Multilingual bucket: only languages in it suggest each other's words.
+        let mix = KeyboardSettings.mixLanguages
         let bucket = KeyboardSettings.multilingualBucket
         let secondary = bucket.contains(language.rawValue)
             ? dictionaries.filter { $0.key != language && enabled.contains($0.key) && bucket.contains($0.key.rawValue) }
@@ -1828,6 +1829,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
             suggester.extras = curExtras
             suggester.spellingRules = spellingRules
             suggester.secondary = secondary
+            suggester.mixLanguages = mix
             suggester.systemValidWord = { word in spellChecker.isValid(word, locale: checkerLocale) }
             suggester.systemGuesses = { word in spellChecker.guesses(for: word, locale: checkerLocale) }
         }
@@ -1864,7 +1866,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
         let extraURL: URL? = (lang == .de)
             ? Bundle.main.url(forResource: "de_modern_swipe", withExtension: "txt")
             : nil
-        let bilingual = KeyboardSettings.bool(.gestureMultilingual, default: true)
+        let bilingual = KeyboardSettings.swipesAllLanguages
         let bucket = KeyboardSettings.multilingualBucket
         let secondarySpecs: [(path: String, locale: String)] = (bilingual && bucket.contains(lang.rawValue))
             ? enabledLanguages.filter { $0 != lang && bucket.contains($0.rawValue) }.compactMap { sec in
@@ -1917,7 +1919,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
         let extraURL: URL? = (lang == .de)
             ? Bundle.main.url(forResource: "de_modern_swipe", withExtension: "txt")
             : nil
-        let bilingual = KeyboardSettings.bool(.gestureMultilingual, default: true)
+        let bilingual = KeyboardSettings.swipesAllLanguages
         let bucket = KeyboardSettings.multilingualBucket
         let secondarySpecs: [(path: String, locale: String)] = (bilingual && bucket.contains(lang.rawValue))
             ? enabledLanguages.filter { $0 != lang && bucket.contains($0.rawValue) }.compactMap { sec in

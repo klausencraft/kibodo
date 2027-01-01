@@ -62,3 +62,46 @@ final class RomanianTests: XCTestCase {
         XCTAssertEqual(AccentContext.token(before: "gata\n"), ".")
     }
 }
+
+/// "Mix languages": English words inside a Romanian sentence and the other way round.
+final class MixedLanguageTests: XCTestCase {
+    private func run(_ typed: String, on language: String, primary: LatinDictionary, other: LatinDictionary,
+                     mix: Bool, context: String) -> SuggestedWords {
+        let p = PlacedLayout.place(Layouts.letters(language: language, showGlobe: false), width: 402, rowHeight: 54)
+        var c = WordComposer()
+        for ch in typed {
+            let key = p.keys.first { $0.spec.action == .character(String(ch)) }!
+            c.add(codePoint: Int32(ch.unicodeScalars.first!.value), x: Int32(key.frame.midX * 3), y: Int32(key.frame.midY * 3))
+        }
+        let sug = Suggester(primary: primary)
+        sug.secondary = [other]
+        sug.mixLanguages = mix
+        return sug.suggest(composer: c, prevWords: [PrevWord(context)], keyboard: p.makeGeometry(scale: 3),
+                           autoCorrectEnabled: true, context: context + " ")
+    }
+
+    func testOtherLanguageTypoIsCorrected() {
+        let en = run("tomorow", on: "ro", primary: TestDicts.ro, other: TestDicts.en, mix: true, context: "pe")
+        XCTAssertEqual(en.autoCorrection, "tomorrow", "\(en)")
+        let ro = run("multumwsc", on: "en", primary: TestDicts.en, other: TestDicts.ro, mix: true, context: "say")
+        XCTAssertEqual(ro.autoCorrection, "mulțumesc", "\(ro)")
+    }
+
+    func testValidWordsOfEitherLanguageStay() {
+        for (typed, context) in [("meeting", "un"), ("deadline", "avem")] {
+            let r = run(typed, on: "ro", primary: TestDicts.ro, other: TestDicts.en, mix: true, context: context)
+            XCTAssertNil(r.autoCorrection, "\(typed): \(r)")
+        }
+    }
+
+    func testSwipeOtherLanguage() {
+        let p = PlacedLayout.place(Layouts.letters(language: "ro", showGlobe: false), width: 402, rowHeight: 54)
+        let sug = Suggester(primary: TestDicts.ro)
+        sug.secondary = [TestDicts.en]
+        sug.mixLanguages = true
+        let g = GestureTests.path(for: "tomorrow", on: p, scale: 3)
+        let words = sug.gestureSuggest(xs: g.xs, ys: g.ys, times: g.ts, prevWords: [PrevWord("pe")],
+                                       keyboard: p.makeGeometry(scale: 3)!, context: "pe ")
+        XCTAssertEqual(words.first, "tomorrow", "\(words)")
+    }
+}

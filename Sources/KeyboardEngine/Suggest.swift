@@ -204,6 +204,8 @@ public final class Suggester {
     public var secondary: [LatinDictionary] = []
     /// Swipes also look in the secondary languages (off: only the current language).
     public var gestureMultilingual = true
+    /// The secondary languages rank and auto-correct like the current one (words mixed within a sentence).
+    public var mixLanguages = false
     /// Additional dictionaries of the primary language (imported in the app, user "add
     /// dictionary file"). They act like the main dictionary: their words are valid, merged into
     /// the primary-language candidates by score and can be auto-corrected to.
@@ -586,8 +588,8 @@ public final class Suggester {
         // Fast path: when in primary context and primary already has a near-perfect CTC match
         // (score >= 2.2 on the freqPrior=5.2 scale, i.e. ctcLP > -2.5), skip secondary decode.
         let bestPrimaryScore = primaryRaw.first.map { Float($0.score) / 100_000.0 } ?? -100
-        let skipSecondary = !secondaryActive && bestPrimaryScore >= 2.2
-        let secondaryDelta: Int64 = secondaryActive ? 45_000 : -190_000
+        let skipSecondary = !secondaryActive && !mixLanguages && bestPrimaryScore >= 2.2
+        let secondaryDelta: Int64 = secondaryActive ? 45_000 : mixLanguages ? 0 : -190_000
         for dict in (gestureMultilingual && !skipSecondary) ? secondary : [] {
             for r in neural.decode(encoded: encoded, dict: dict, weightForLocale: 1.0,
                                    minProb: 45, maxWords: 35_000, allowGermanCompounds: false) {
@@ -625,7 +627,7 @@ public final class Suggester {
                                                   keyboard: keyboard, blockOffensive: blockOffensive)
         }
         primaryRaw.sort { $0.score > $1.score }
-        let secondaryDelta: Int64 = secondaryActive ? 25_000 : -90_000
+        let secondaryDelta: Int64 = secondaryActive ? 25_000 : mixLanguages ? 0 : -90_000
         var secondaryRaw: [RawSuggestion] = []
         for dict in gestureMultilingual ? secondary : [] {
             for r in dict.gestureSuggestions(xs: xs, ys: ys, times: times, prevWords: prevWords, keyboard: keyboard,
@@ -717,7 +719,7 @@ public final class Suggester {
         // composing!). Each LatinDictionary owns an independent read-only mmap + DicTraverseSession,
         // and the LM is independent of the dictionaries, so running them in parallel hides the
         // entire dictionary traversal behind the LM forward pass.
-        let secondaryWeight: Float = secondaryContextActive ? 1.0 : 0.75
+        let secondaryWeight: Float = secondaryContextActive || mixLanguages ? 1.0 : 0.75
         let blockOff = blockOffensive
         let histPrev = userHistory != nil ? historyContext(prevWords) : []
 
@@ -862,7 +864,7 @@ public final class Suggester {
             }
         }
         primaryRaw.sort { $0.score > $1.score }
-        let reservedPrimarySlots = secondaryContextActive ? 0 : 2
+        let reservedPrimarySlots = secondaryContextActive || mixLanguages ? 0 : 2
         var raw: [(RawSuggestion, isPrimary: Bool)] = primaryRaw.prefix(reservedPrimarySlots).map { ($0, true) }
         raw += (primaryRaw.dropFirst(reservedPrimarySlots).map { ($0, true) } + secondaryRaw.map { ($0, false) })
             .sorted { $0.0.score > $1.0.score }
@@ -1221,6 +1223,7 @@ public final class Suggester {
                     let rwThreshold = hasNonEmptyContext ? effRealWordFix
                         : max(effRealWordFix, effRealWordFixStart)
                     if mode.allowsRealWordAutoFix,
+                       !mixLanguages || typedValidPrimary,  // another language's word is meant as typed
                        hasNonEmptyContext || !typedValidSecondary, top.probability >= rwThreshold, pTyped <= effRealWordTypedMax,
                        !top.word.contains(" "), !personalLower.contains(consideredLower),
                        !recentWordsLower.contains(consideredLower),
@@ -1282,7 +1285,7 @@ public final class Suggester {
             // OS spell-checker 1-edit fixes.
             let strongThreshold = max(threshold, AutoCorrectMode.modest.threshold)
             let hasStrongCandidate = list.first.map {
-                $0.isPrimary && $0.raw.score > 0 && $0.raw.isAppropriateForAutoCorrection
+                ($0.isPrimary || mixLanguages) && $0.raw.score > 0 && $0.raw.isAppropriateForAutoCorrection
                     && !$0.raw.word.contains(" ")
                     && normalizedScore(typed: considered, suggestion: $0.raw.word, score: $0.raw.score) >= strongThreshold
             } ?? false
@@ -1331,7 +1334,7 @@ public final class Suggester {
         } ?? false)
         if !secondaryContextActive, let lm = languageModel, let context, composer.isComposing, !typedValidPrimary, considered.count >= 2,
            !umlautFix, !eszettFix, !deUnambiguousNoun, !contextCapFix, !fallbackAutoFix, !spaceSplitFix, !modelFix, !agreementFix, !isCaseOnlyHead,
-           mode != .off, let head = list.first, !head.raw.isKind(SuggestionKind.shortcut),
+           mode != .off, let head = list.first, head.isPrimary || !mixLanguages, !head.raw.isKind(SuggestionKind.shortcut),
            !head.raw.isKind(SuggestionKind.whitelist) {
             let pool = list.prefix(5).enumerated().filter { _, c in
                 c.isPrimary && c.raw.score > 0 && c.raw.isAppropriateForAutoCorrection
@@ -1474,7 +1477,7 @@ public final class Suggester {
             || isKnownInSupplementRaw(considered)
         var willAutoCorrect = false
         if autoCorrectEnabled && mode != .off && allowsToBeAutoCorrected && !isPrediction, let first = firstPrimary,
-           (first.isPrimary || secondaryContextActive || contractionFix),
+           (first.isPrimary || mixLanguages || secondaryContextActive || contractionFix),
            !composer.hasDashes, !composer.hasDigits, !composer.isEntirelyDigits, !composer.startsWithDigit,
            !composer.isMostlyCaps, !composer.isResumed,
            !first.raw.isKind(SuggestionKind.shortcut), !looksLikeURL(typed),
