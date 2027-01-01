@@ -103,7 +103,7 @@ struct SettingsSearchIndex {
     typealias Entry = (title: String, page: SettingsPage)
 
     private static let labels: [SettingsPage: [String.LocalizationValue]] = [
-        .languages: ["Languages", "Default language", "Layout", "Enable multilingual typing for this language", "Spelling help"],
+        .languages: ["Languages", "Default language", "Mix languages in a sentence", "Layout", "Enable multilingual typing for this language", "Spelling help"],
         .keyboard: ["Size and one-handed mode", "Number row", "Number row style", "Show suggestion bar",
                     "Key left of space bar", "When held"],
         .size: ["Height", "Side padding", "Bottom padding", "Split keyboard", "Gap in the middle", "One-handed mode",
@@ -154,6 +154,7 @@ struct LanguagesPage: View {
     @State private var enabledLanguages = Set(store.stringArray(forKey: K.enabledLanguages.rawValue) ?? ["en"])
     @State private var layouts = store.dictionary(forKey: K.letterLayouts.rawValue) as? [String: String] ?? [:]
     @AppStorage(K.languageKey.rawValue, store: store) private var languageKey = true
+    @AppStorage(K.mixLanguages.rawValue, store: store) private var mixLanguages = false
 
     private func binding(for id: String) -> Binding<Bool> {
         Binding(get: { enabledLanguages.contains(id) }, set: { on in
@@ -185,6 +186,13 @@ struct LanguagesPage: View {
             } footer: {
                 Text("Enabled languages get a layout, dictionary and emoji suggestions. In the keyboard, tap the language key to switch. At least one language stays on.")
             }
+            if enabledLanguages.count > 1 {
+                Section {
+                    Toggle("Mix languages in a sentence", isOn: $mixLanguages)
+                } footer: {
+                    Text("Words of all enabled languages are suggested, swiped and auto-corrected on equal terms, whichever language the keyboard is on.")
+                }
+            }
             Section {
                 ForEach(settingsLanguages.filter { enabledLanguages.contains($0.0) }, id: \.0) { id, name in
                     NavigationLink {
@@ -211,6 +219,7 @@ struct LanguageDetailPage: View {
     let name: String
     @Binding var layouts: [String: String]
     @State private var multilingual = false
+    @AppStorage(K.mixLanguages.rawValue, store: store) private var mixLanguages = false
     @State private var rules: [SpellingRule: Bool] = [:]
 
     var body: some View {
@@ -233,13 +242,15 @@ struct LanguageDetailPage: View {
             } footer: {
                 Text("Default is Kibodo’s standard layout for the language (German: QWERTZ with umlauts, French: AZERTY). The language’s accents stay on long press with every layout.")
             }
-            Section {
-                Toggle("Enable multilingual typing for this language", isOn: Binding(get: { multilingual }, set: {
-                    multilingual = $0
-                    KeyboardSettings.setMultilingual($0, for: id)
-                }))
-            } footer: {
-                Text("While typing in this language, words of the other enabled languages are also suggested and not corrected away, if multilingual typing is on for them as well.")
+            if !mixLanguages {
+                Section {
+                    Toggle("Enable multilingual typing for this language", isOn: Binding(get: { multilingual }, set: {
+                        multilingual = $0
+                        KeyboardSettings.setMultilingual($0, for: id)
+                    }))
+                } footer: {
+                    Text("While typing in this language, words of the other enabled languages are also suggested and not corrected away, if multilingual typing is on for them as well.")
+                }
             }
             let applicable = SpellingRule.applicable(to: id)
             if !applicable.isEmpty {

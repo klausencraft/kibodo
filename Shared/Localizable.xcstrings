@@ -1,6 +1,17 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Mix languages in a sentence": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprachen im Satz mischen"
+          }
+        }
+      }
+    },
     "The open-source keyboard Kibodo is based on.": {
       "extractionState": "manual",
       "localizations": {
@@ -5944,6 +5955,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wörter werden nie wegkorrigiert und beim Tippen vervollständigt. Ein Kürzel schlägt den ganzen Text vor."
+          }
+        }
+      }
+    },
+    "Words of all enabled languages are suggested, swiped and auto-corrected on equal terms, whichever language the keyboard is on.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wörter aller aktivierten Sprachen werden gleichrangig vorgeschlagen, gewischt und korrigiert, egal welche Sprache eingestellt ist."
           }
         }
       }

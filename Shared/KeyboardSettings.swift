@@ -80,6 +80,8 @@ struct KeyboardSettings {
         /// Multilingual bucket ([String] language ids): while typing a language in the bucket,
         /// the other enabled languages in the bucket also suggest.
         case multilingualBucket
+        /// Words of all enabled languages rank equally (Bool, default off).
+        case mixLanguages
         /// Keyboard: number row style ("compact" / "keys"), quick period key, show the
         /// suggestion bar, action on the key left of the space bar (an action id, default "emoji")
         /// and when it is held (an action id, default "voice"; "actionBar" shows the action bar).
@@ -283,8 +285,11 @@ struct KeyboardSettings {
     }
     /// Language ids with a bundled dictionary (same list as the keyboard's `Language`).
     static let languageIds = ["de", "en", "es", "fr", "it", "pt_br", "ro", "ru"]
+    static var mixLanguages: Bool { bool(.mixLanguages, default: false) }
+    static var swipesAllLanguages: Bool { mixLanguages || bool(.gestureMultilingual, default: true) }
     /// Enabled multilingual languages (default: all bundled languages).
     static var multilingualBucket: Set<String> {
+        if mixLanguages { return Set(languageIds) }
         if let ids = defaults.stringArray(forKey: Key.multilingualBucket.rawValue) { return Set(ids) }
         return Set(languageIds)
     }

@@ -33,7 +33,7 @@
 
 - Dictionaries for German, English, Spanish, French, Italian, Portuguese (BR), Romanian and Russian, with a
   modern extended German dictionary (1.34 M words). Language models for German (own) and English
-  (DistilGPT-2). Multilingual typing is optional.
+  (DistilGPT-2). Multilingual typing is optional; "Mix languages in a sentence" ranks all enabled languages equally.
 - Per-language layouts: QWERTZ, QWERTY, AZERTY, Dvorak, Colemak, Colemak-DH and Workman.
   Long-press offers the accents (English and Romanian as on the iOS keyboard); digits, symbols and
   quick actions can be added under Long Press → Key mapping.
