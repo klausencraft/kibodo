@@ -1647,12 +1647,18 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
             // current paragraph's end, so the move crosses the line break first and then reads
             // the next line from the refreshed context.
             let current = before.split(separator: "\n", omittingEmptySubsequences: false).last.map(String.init) ?? ""
-            let column = current.count
+            // ~9.5 pt per character of body text across the keyboard's width.
+            let width = max(Int(keyboardView.bounds.width / 9.5), 20)
+            if let n = InputLogic.wrappedLineOffset(before: before, after: after, up: c == .up, width: width) {
+                move(n)
+                break
+            }
+            let column = current.count % width
             if c == .up {
                 let linesBefore = before.split(separator: "\n", omittingEmptySubsequences: false)
                 if linesBefore.count >= 2 {
                     let prev = String(linesBefore[linesBefore.count - 2])
-                    let keep = String(prev.prefix(column))
+                    let keep = InputLogic.lastLinePrefix(of: prev, column: column, width: width)
                     move(-(current.utf16.count + 1 + prev.utf16.count - keep.utf16.count))
                 } else {
                     move(-(current.utf16.count + 1))
@@ -1660,7 +1666,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
                         guard let self else { return }
                         let b = self.textDocumentProxy.documentContextBeforeInput ?? ""
                         let prev = b.split(separator: "\n", omittingEmptySubsequences: false).last.map(String.init) ?? ""
-                        let keep = String(prev.prefix(column))
+                        let keep = InputLogic.lastLinePrefix(of: prev, column: column, width: width)
                         move(-(prev.utf16.count - keep.utf16.count))
                         self.render()
                     }
