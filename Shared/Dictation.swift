@@ -46,7 +46,7 @@ enum Dictation {
     }
 
     static var autoStopSilence: AutoStopSilence {
-        get { AutoStopSilence(rawValue: defaults.string(forKey: Key.autoStopSilence.rawValue) ?? "") ?? .normal }
+        get { AutoStopSilence(rawValue: defaults.string(forKey: Key.autoStopSilence.rawValue) ?? "") ?? .off }
         set { defaults.set(newValue.rawValue, forKey: Key.autoStopSilence.rawValue) }
     }
 
@@ -92,7 +92,7 @@ enum Dictation {
         return "\(version)-\(Int(date?.timeIntervalSince1970 ?? 0))"
     }()
 
-    /// The colours of the voice panel's wave, chosen in Settings › Voice Input.
+    /// The colours of the border around the microphone key, chosen in Settings › Voice Input.
     enum Palette: String, CaseIterable, Identifiable {
         case rainbow, prism, twilight, sunset, ocean, aurora, neon, ember, pastel, blue
 

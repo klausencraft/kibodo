@@ -44,7 +44,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback {
         }
     }
 
-    var placed: PlacedLayout? { didSet { setNeedsDisplay(); updatePressedOverlays(); placedDidChangeForAccessibility() } }
+    var placed: PlacedLayout? { didSet { setNeedsDisplay(); updatePressedOverlays(); placeDictationRing(); placedDidChangeForAccessibility() } }
     var shift: ShiftState = .off { didSet { if shift != oldValue { setNeedsDisplay(); refreshVisiblePressedOverlays() } } }
     /// Offered by long-pressing the space bar; `currentLanguage` indexes into it.
     var languageNames: [String] = []
@@ -76,6 +76,35 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback {
     /// Swipe on backspace: points per step, nil = off. 16 per character, 32 per word.
     var deleteSwipeStep: CGFloat? = 16
     var spaceLabel = "English" { didSet { if spaceLabel != oldValue { setNeedsDisplay() } } }
+    /// Voice input runs: the emoji key shows the microphone with a coloured border, and a tap stops.
+    var isDictating = false {
+        didSet {
+            guard isDictating != oldValue else { return }
+            if isDictating {
+                dictationRing.palette = Dictation.palette
+                dictationRing.setLevel(0)
+            }
+            placeDictationRing()
+            setNeedsDisplay()
+        }
+    }
+    private let dictationRing = DictationRing()
+    func setDictationLevel(_ level: Float) { dictationRing.setLevel(CGFloat(level)) }
+    private var dictationKey: PlacedKey? {
+        placed?.keys.first { $0.spec.action == .emoji || $0.spec.action == .quickAction }
+    }
+    /// Whether the keys on screen have a microphone key while dictating.
+    var hasDictationKey: Bool { dictationKey != nil }
+    private func placeDictationRing() {
+        dictationRing.isHidden = !isDictating || dictationKey == nil
+        guard isDictating, let f = dictationKey?.frame else { return }
+        dictationRing.place(around: CGRect(x: f.x, y: f.y, width: f.width, height: f.height), cornerRadius: Self.keyRadius)
+        dictationRing.spin()
+    }
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window != nil { placeDictationRing() }
+    }
     /// Dictionary key boosting: next-letter weights (0…1) that widen likely letters' touch areas.
     var keyBoost: [String: Double] = [:]
     var touchCalibrator: TouchOffsetCalibrator?
@@ -242,6 +271,9 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback {
         trail.fillRule = .nonZero
         trail.zPosition = 10
         layer.addSublayer(trail)
+        dictationRing.zPosition = 5
+        dictationRing.isHidden = true
+        layer.addSublayer(dictationRing)
     }
 
     override func layoutSubviews() {
@@ -406,6 +438,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback {
         case .symbols: text = "123"; font = Self.fontSpecial16
         case .symbolsShift: text = "#+="; font = Self.fontSpecial16
         case .alphabet: text = "ABC"; font = Self.fontSpecial16
+        case .emoji where isDictating, .quickAction where isDictating: text = ""; symbol = "mic.fill"
         case .emoji: text = ""; symbol = "face.smiling"; if showsKeyHints { drawActionsHint(in: r) }
         case .nextKeyboard: text = ""; symbol = "globe"
         case .language: text = languageCode
@@ -974,6 +1007,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback {
         case .symbols: return String(localized: "Numbers")
         case .symbolsShift: return String(localized: "More symbols")
         case .alphabet: return String(localized: "Letters")
+        case .emoji where isDictating, .quickAction where isDictating: return String(localized: "Stop voice input")
         case .emoji: return KeyboardActionInfo.title("emoji")
         case .nextKeyboard: return String(localized: "Next keyboard")
         case .language: return String(localized: "Switch language")

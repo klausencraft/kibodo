@@ -76,20 +76,18 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
 
     /// keys: normal typing. emoji: emoji grid (strip replaced by the search bar).
     /// emojiSearch: letter keys type into the emoji search query instead of the document.
-    private enum Panel { case keys, emoji, emojiSearch, textEdit, allActions, wordStyles, themes, keyboardModes, voice }
+    private enum Panel { case keys, emoji, emojiSearch, textEdit, allActions, wordStyles, themes, keyboardModes }
     // Panels are created on first use. Hiding and theme rebuilds only touch the `…IfLoaded` ones,
-    // so panels never opened stay unbuilt (the voice panel would otherwise run its animation).
+    // so panels never opened stay unbuilt.
     private var textEditPanelIfLoaded: TextEditPanel?
     private var allActionsPanelIfLoaded: AllActionsPanel?
     private var wordStylePanelIfLoaded: WordStylePanel?
     private var themePanelIfLoaded: ThemePanel?
-    private var voicePanelIfLoaded: VoicePanel?
     private var keyboardModePanelIfLoaded: KeyboardModePanel?
     private var textEditPanel: TextEditPanel { loaded(\.textEditPanelIfLoaded, makeTextEditPanel) }
     private var allActionsPanel: AllActionsPanel { loaded(\.allActionsPanelIfLoaded, makeAllActionsPanel) }
     private var wordStylePanel: WordStylePanel { loaded(\.wordStylePanelIfLoaded, makeWordStylePanel) }
     private var themePanel: ThemePanel { loaded(\.themePanelIfLoaded, makeThemePanel) }
-    private var voicePanel: VoicePanel { loaded(\.voicePanelIfLoaded, makeVoicePanel) }
     private var keyboardModePanel: KeyboardModePanel { loaded(\.keyboardModePanelIfLoaded, makeKeyboardModePanel) }
     private func loaded<T>(_ slot: ReferenceWritableKeyPath<KeyboardViewController, T?>, _ make: () -> T) -> T {
         if let v = self[keyPath: slot] { return v }
@@ -160,6 +158,23 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
             if kind != self.lastEditKind || kind == .other { self.document.checkpoint() }
             self.lastEditKind = kind
         }
+    }
+
+    /// Voice input runs (recording, or still transcribing). The keys stay usable meanwhile.
+    private var dictating = false {
+        didSet { keyboardView.isDictating = dictating }
+    }
+    /// Whether the running voice input has inserted anything.
+    private var dictationHeard = false
+    /// The last dictated text ended in a period the recogniser added.
+    private var dictationPeriod = false
+    private let edits = EditQueue()
+
+    /// Every change to the text goes through here: while dictating, what was said before it goes
+    /// in first (see `KeyboardDictation.flush`).
+    private func edit(_ change: @escaping () -> Void) {
+        if dictating { localDictation.flush() }
+        edits.run(change)
     }
 
     private var page: LayoutPage = .letters
@@ -490,19 +505,23 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
         logic.touchCalibrator = touchCalibrator
         keyboardView.languageNames = enabledLanguages.map(\.displayName)
         strip.onPick = { [weak self] word in
-            guard let self else { return }
-            self.beginEdit(.other)
-            if let e = self.logic.suggestions.emoji, word == e {
-                EmojiRecents.use(e)
-                self.logic.pickEmoji(e, in: self.document)
-            } else {
-                self.logic.pickSuggestion(word, in: self.document)
+            self?.edit {
+                guard let self else { return }
+                self.beginEdit(.other)
+                if let e = self.logic.suggestions.emoji, word == e {
+                    EmojiRecents.use(e)
+                    self.logic.pickEmoji(e, in: self.document)
+                } else {
+                    self.logic.pickSuggestion(word, in: self.document)
+                }
             }
         }
         strip.onRestore = { [weak self] in
-            guard let self else { return }
-            self.beginEdit(.other)
-            self.logic.restoreDeleted(in: self.document)
+            self?.edit {
+                guard let self else { return }
+                self.beginEdit(.other)
+                self.logic.restoreDeleted(in: self.document)
+            }
         }
         strip.onPasteText = { [weak self] text in self?.insertPasted(text) }
         strip.onAutoFill = { [weak self] in self?.advanceToNextInputMode() }
@@ -563,7 +582,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
         endResize()
         recordEvent("viewWillDisappear")
         // A result arriving later would land in whatever field comes next.
-        if panel == .voice { cancelDictation() }
+        if dictating { cancelDictation() }
         // Free WebKit media capture and Parakeet when leaving the keyboard (reloading from iOS's
         // cache takes ~0.1 s; keeps background Jetsam footprint low).
         localDictation.tearDownCapture()
@@ -1198,12 +1217,16 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
             guard let self else { return }
             self.handledPasteboardChange = UIPasteboard.general.changeCount
             self.cachedPasteEligible = false
-            self.beginEdit(.other)
-            self.logic.onText(e, in: self.document)
+            self.edit {
+                self.beginEdit(.other)
+                self.logic.onText(e, in: self.document)
+            }
         }
         v.onDelete = { [weak self] in
-            guard let self else { return }
-            self.logic.onDelete(in: self.document)
+            self?.edit {
+                guard let self else { return }
+                self.logic.onDelete(in: self.document)
+            }
         }
         v.onAlphabet = { [weak self] in self?.setPanel(.keys) }
         emojiView = v
@@ -1232,8 +1255,6 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
         else { themePanelIfLoaded?.isHidden = true }
         if p == .keyboardModes { keyboardModePanel.show(active: keyboardMode); keyboardModePanel.isHidden = false }
         else { keyboardModePanelIfLoaded?.isHidden = true }
-        if p == .voice { voicePanel.isHidden = false }
-        else { voicePanelIfLoaded?.isHidden = true }
         if p != .textEdit { textEditPanelIfLoaded?.isHidden = true }
         if p == .textEdit { textEditPanel.isHidden = false }
         keyboardView.isHidden = p != .keys && p != .emojiSearch
@@ -1244,12 +1265,11 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
         case .wordStyles: active = .wordStyles
         case .themes: active = .themeSwitch
         case .keyboardModes: active = .keyboardMode
-        case .voice: active = .voice
-        default: active = nil
+        default: active = dictating ? .voice : nil
         }
         strip.setActiveAction(active)
         let usesStrip = p == .keys || p == .textEdit || p == .allActions || p == .wordStyles || p == .themes
-            || p == .keyboardModes || p == .voice
+            || p == .keyboardModes
         strip.isHidden = !usesStrip || !showsStrip
         emojiBarIfLoaded?.isHidden = usesStrip
         if p == .emoji || p == .emojiSearch {
@@ -1273,7 +1293,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
         // shows a row of results between the field and the letter keys, which keep their position.
         let top: CGFloat
         switch p {
-        case .keys, .textEdit, .allActions, .wordStyles, .themes, .keyboardModes, .voice: top = stripHeight
+        case .keys, .textEdit, .allActions, .wordStyles, .themes, .keyboardModes: top = stripHeight
         case .emoji: top = EmojiMetrics.fieldAreaHeight
         case .emojiSearch: top = EmojiMetrics.searchAreaHeight
         }
@@ -1301,7 +1321,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
                 setPanel(.textEdit)
             }
         case .emoji: setPanel(.emoji)
-        case .voice: panel == .voice ? cancelDictation() : startDictation()
+        case .voice: dictating ? localDictation.stop() : startDictation()
         case .dismiss:
             strip.setActionsVisible(false)
             dismissKeyboard()
@@ -1314,9 +1334,12 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
             guard enabledLanguages.count > 1 else { showToast(String(localized: "Only one language enabled")); return }
             switchToNextLanguage()
         case .undo, .redo:
-            lastEditKind = .other
-            if action == .undo { document.undo() } else { document.redo() }
-            logic.onExternalChange(in: document)
+            edit { [weak self] in
+                guard let self else { return }
+                self.lastEditKind = .other
+                if action == .undo { self.document.undo() } else { self.document.redo() }
+                self.logic.onExternalChange(in: self.document)
+            }
         case .allActions: setPanel(panel == .allActions ? .keys : .allActions)
         case .wordStyles: setPanel(panel == .wordStyles ? .keys : .wordStyles)
         case .themeSwitch: setPanel(panel == .themes ? .keys : .themes)
@@ -1332,43 +1355,42 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
 
     // MARK: Voice input (see KeyboardDictation)
 
-    private func makeVoicePanel() -> VoicePanel {
-        let p = VoicePanel(theme: keyboardView.theme)
-        installPanel(p)
-        p.onCancel = { [weak self] in self?.cancelDictation() }
-        p.onDone = { [weak self] in self?.localDictation.stop() }
-        p.onRetry = { [weak self] in self?.localDictation.retry() }
-        p.onOpenApp = { [weak self] in
-            self?.cancelDictation()
-            self?.openContainerApp(Dictation.settingsURL)
-        }
-        return p
-    }
-
     /// Records and transcribes in the keyboard itself (iOS 26+), see KeyboardDictation.
     private lazy var localDictation: KeyboardDictation = {
         let d = KeyboardDictation()
+        d.reserveInsert = { [weak self] in
+            guard let fill = self?.edits.reserve() else { return { _ in } }
+            return { text in fill { self?.insertDictation(text) } }
+        }
         d.onEvent = { [weak self] event in
             guard let self else { return }
             switch event {
-            case .recording: self.voicePanel.show(.recording)
-            case .level(let level): self.voicePanel.setLevel(level)
-            case .silenceProgress(let progress): self.voicePanel.setSilenceProgress(progress)
-            case .transcribing(let load): self.voicePanel.show(.transcribing(loading: load))
-            case .done(let text):
-                self.insertDictation(text)
-                self.strip.setActionsVisible(false)
-                self.setPanel(.keys)
-                self.updateLanguageModel()
-                if text.isEmpty {
+            case .recording:
+                Feedback.voiceStart(playSound: Dictation.soundFeedback)
+                UIAccessibility.post(notification: .announcement, argument: String(localized: "Listening …"))
+            case .level(let level): self.keyboardView.setDictationLevel(level)
+            case .finishing(let load):
+                self.keyboardView.setDictationLevel(0)
+                if load == .firstTime {
+                    self.showToast(String(localized: "Preparing the speech model. This takes a while the first time."))
+                }
+            case .done:
+                // Already ended (the microphone failed) while this text was still on its way.
+                guard self.dictating else { return }
+                let heard = self.dictationHeard
+                self.endDictation()
+                if heard {
+                    Feedback.success()
+                } else {
                     let message = String(localized: "Nothing heard")
                     self.showToast(message)
                     UIAccessibility.post(notification: .announcement, argument: message)
-                } else {
-                    Feedback.success()
                 }
             case .failed(let message, let recovery):
-                self.voicePanel.show(.failed(message, recovery))
+                self.endDictation()
+                self.showToast(message)
+                UIAccessibility.post(notification: .announcement, argument: message)
+                if recovery == .openApp { self.openContainerApp(Dictation.settingsURL) }
             }
         }
         return d
@@ -1406,9 +1428,19 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
         }
         shedMemoryForDictation()
         Dictation.defaults.set(language.rawValue, forKey: Dictation.Key.language.rawValue)
-        setPanel(.voice)
-        voicePanel.show(.starting)
-        localDictation.start(in: view)
+        dictating = true
+        dictationHeard = false
+        setPanel(.keys)
+        // Typing goes on meanwhile: suggestions come back and the key with the ring stops it.
+        // A layout without that key (number pad) keeps the action bar's microphone instead.
+        if keyboardView.hasDictationKey { strip.setActionsVisible(false) }
+        if localDictation.canRetry { localDictation.retry() } else { localDictation.start(in: view) }
+    }
+
+    private func endDictation() {
+        dictating = false
+        if panel == .keys { strip.setActiveAction(nil) }
+        updateLanguageModel()
     }
 
     /// Starts loading the speech model when voice input is likely next (the action bar with the
@@ -1433,14 +1465,20 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
     /// Also while transcribing (no longer recording): cancel() drops the pending result.
     private func cancelDictation() {
         localDictation.cancel()
-        setPanel(.keys)
-        updateLanguageModel()
+        edits.clear()
+        endDictation()
     }
 
     /// Inserts dictated text like pasted text, with a space before it after a word and smart
     /// mid-sentence casing (never lowercasing German nouns, acronyms, or English "I").
     private func insertDictation(_ text: String) {
         guard !text.isEmpty else { return }
+        dictationHeard = true
+        // After a swipe that is still being decoded: the spacing depends on its word.
+        logic.whenIdle { [weak self] in self?.insertDictationNow(text) }
+    }
+
+    private func insertDictationNow(_ text: String) {
         var t = text
         if Dictation.preferPersonalWords {
             let personal = KeyboardSettings.personalWords(for: language.rawValue)
@@ -1464,6 +1502,15 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
         if let last = before.last, !last.isWhitespace, !"([{\"„“‘'/".contains(last) { t = " " + t }
         beginEdit(.other)
         logic.onText(t, in: document)
+        dictationPeriod = t.hasSuffix(".")
+    }
+
+    /// Punctuation typed right after dictated text replaces the period the recogniser put there.
+    private func dropDictationPeriod(before typed: String) {
+        defer { dictationPeriod = false }
+        guard dictationPeriod, [",", ".", "?", "!", ";", ":"].contains(typed),
+              textDocumentProxy.documentContextBeforeInput?.hasSuffix(".") == true else { return }
+        logic.onDelete(in: document)
     }
 
     /// Parakeet capitalizes the first word of every utterance. When inserting in the middle of a
@@ -1564,7 +1611,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
         p.onAction = { [weak self] action in
             guard let self else { return }
             // Panels replace the grid; plain actions return to the keys (arrows stay, they repeat).
-            if ![.textEdit, .emoji, .voice, .wordStyles, .themeSwitch, .keyboardMode, .resize].contains(action) && !action.repeats { self.setPanel(.keys) }
+            if ![.textEdit, .emoji, .wordStyles, .themeSwitch, .keyboardMode, .resize].contains(action) && !action.repeats { self.setPanel(.keys) }
             self.perform(action)
         }
         return p
@@ -1586,7 +1633,6 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
         if drop(wordStylePanelIfLoaded) { wordStylePanelIfLoaded = nil }
         if drop(themePanelIfLoaded) { themePanelIfLoaded = nil }
         if drop(keyboardModePanelIfLoaded) { keyboardModePanelIfLoaded = nil }
-        if drop(voicePanelIfLoaded) { voicePanelIfLoaded = nil }
         if replacedOpen { setPanel(panel) }
     }
 
@@ -1632,6 +1678,11 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
     }
 
     private func textEdit(_ c: TextEditPanel.Command) {
+        edit { [weak self] in self?.applyTextEdit(c) }
+    }
+
+    private func applyTextEdit(_ c: TextEditPanel.Command) {
+        dictationPeriod = false
         let proxy = textDocumentProxy
         let before = proxy.documentContextBeforeInput ?? ""
         let after = proxy.documentContextAfterInput ?? ""
@@ -1953,7 +2004,8 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
     /// Loads the current language's transformer LM in the background and drops any other one.
     private func updateLanguageModel() {
         let lang = language
-        guard transformerEnabled,
+        // Not while dictating: the speech model needs the memory (`shedMemoryForDictation`).
+        guard !dictating, transformerEnabled,
               let path = ImportedFiles.existing(.model, language: lang.rawValue)?.path
                 ?? lang.modelFile.flatMap({ Bundle.main.path(forResource: $0, ofType: "gguf") }) else {
             languageModel = nil
@@ -2102,14 +2154,14 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
     override func didReceiveMemoryWarning() {
         super.didReceiveMemoryWarning()
         recordMemory("MEMORY WARNING")
-        if panel == .voice || SpeechModel.shared.isLoaded {
+        if dictating || SpeechModel.shared.isLoaded {
             let now = Date()
             if now.timeIntervalSince(lastDictationMemWarnLog) >= 5 {
                 lastDictationMemWarnLog = now
                 Dictation.log("keyboard memory warning")
             }
         }
-        if panel != .voice {
+        if !dictating {
             localDictation.tearDownCapture()
             SpeechModel.shared.unload()
         }
@@ -2468,9 +2520,12 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
         handledPasteboardChange = UIPasteboard.general.changeCount
         cachedPasteEligible = false
         guard !text.isEmpty else { render(); return }
-        beginEdit(.other)
-        logic.onText(text, in: document)
-        render(contextBefore: logic.lastContextBefore)
+        edit { [weak self] in
+            guard let self else { return }
+            self.beginEdit(.other)
+            self.logic.onText(text, in: self.document)
+            self.render(contextBefore: self.logic.lastContextBefore)
+        }
     }
 
 
@@ -2497,7 +2552,19 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
     func keyboardView(_ view: KeyboardView, didTap key: KeySpec, at point: CGPoint) {
         if panel == .emojiSearch { handleSearchKey(key); return }
         strip.dismissBlockBanner()
+        switch key.action {
+        case .emoji where dictating, .quickAction where dictating: localDictation.stop()
+        case .character, .delete, .space, .enter, .language: edit { [weak self] in self?.type(key, at: point) }
+        default: type(key, at: point)
+        }
+    }
+
+    private func type(_ key: KeySpec, at point: CGPoint) {
         let scale = UIScreen.main.scale
+        switch key.action {
+        case .space, .enter, .delete: dictationPeriod = false
+        default: break
+        }
         switch key.action {
         case .character(let s) where s.first.map(InputLogic.isWordCharacter) == true: beginEdit(.typing)
         case .delete: beginEdit(.deleting)
@@ -2507,6 +2574,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
         switch key.action {
         case .character(let s):
             markPasteboardTypedOver()
+            dropDictationPeriod(before: s)
             logic.onCharacter(s, x: Int32(point.x * scale), y: Int32(point.y * scale), in: document)
             returnToLetters(after: s)
         case .shift: logic.onShift()
@@ -2533,8 +2601,12 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
         if let id = Layouts.quickActionId(text) { performQuickAction(id); return }
         if panel == .emojiSearch { emojiBar.type(text); return }
         strip.dismissBlockBanner()
-        logic.onCharacter(text, in: document)
-        returnToLetters(after: text)
+        edit { [weak self] in
+            guard let self else { return }
+            self.dropDictationPeriod(before: text)
+            self.logic.onCharacter(text, in: self.document)
+            self.returnToLetters(after: text)
+        }
     }
 
     /// Like iOS: an apostrophe typed on the symbol pages goes back to the letters.
@@ -2639,6 +2711,11 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
         guard enabled.indices.contains(index) else { return }
         let picked = enabled[index]
         guard picked != language else { return }
+        // What was said so far is still in the old language.
+        if dictating {
+            localDictation.flush()
+            Dictation.defaults.set(picked.rawValue, forKey: Dictation.Key.language.rawValue)
+        }
         // Same letters in the same places (English and Romanian): the word being typed stays
         // live, so it is corrected in the new language.
         let sameKeys = letterKeys(language) == letterKeys(picked)
@@ -2664,9 +2741,12 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
 
     func keyboardViewDidDeleteRepeat(_ view: KeyboardView) {
         if panel == .emojiSearch { emojiBar.deleteBackward(); return }
-        beginEdit(.deleting)
-        logic.deferringSuggestions {
-            if view.deleteHoldWords { logic.onDeleteWord(in: document) } else { logic.onDelete(in: document) }
+        edit { [weak self] in
+            guard let self else { return }
+            self.beginEdit(.deleting)
+            self.logic.deferringSuggestions {
+                if view.deleteHoldWords { self.logic.onDeleteWord(in: self.document) } else { self.logic.onDelete(in: self.document) }
+            }
         }
     }
 
@@ -2677,7 +2757,10 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
         }
         let unit: InputLogic.DeleteSwipeUnit = KeyboardSettings.deleteSwipe == "words" ? .words : .characters
         // Suggestions follow once in endDeleteSwipe.
-        logic.deferringSuggestions { logic.onDeleteSwipe(steps: steps, unit: unit, in: document) }
+        edit { [weak self] in
+            guard let self else { return }
+            self.logic.deferringSuggestions { self.logic.onDeleteSwipe(steps: steps, unit: unit, in: self.document) }
+        }
     }
 
     func keyboardViewMayStartGesture(_ view: KeyboardView) {
@@ -2686,18 +2769,21 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
 
     func keyboardView(_ view: KeyboardView, didGesture xs: [Int32], ys: [Int32], times: [Int32]) {
         guard panel == .keys, page == .letters, numberPad == nil, logic.wordStyle == nil else { return }
-        loadNeuralSwipeIfNeeded()
-        strip.dismissBlockBanner()
-        markPasteboardTypedOver()
-        beginEdit(.other)
-        // Decoded on the engine queue; the word is inserted (and drawn) when it is back.
-        let swipeStart = CFAbsoluteTimeGetCurrent()
-        logic.onGesture(xs: xs, ys: ys, times: times, in: document) { [weak self] engineName in
-            let ms = Int(((CFAbsoluteTimeGetCurrent() - swipeStart) * 1000.0).rounded())
-            KeyboardSettings.defaults.set("\(engineName) \(ms) ms", forKey: "lastSwipeTiming")
-            self?.recordGesture(xs: xs, ys: ys, times: times, engine: engineName)
+        edit { [weak self] in
+            guard let self else { return }
+            self.loadNeuralSwipeIfNeeded()
+            self.strip.dismissBlockBanner()
+            self.markPasteboardTypedOver()
+            self.beginEdit(.other)
+            // Decoded on the engine queue; the word is inserted (and drawn) when it is back.
+            let swipeStart = CFAbsoluteTimeGetCurrent()
+            self.logic.onGesture(xs: xs, ys: ys, times: times, in: self.document) { [weak self] engineName in
+                let ms = Int(((CFAbsoluteTimeGetCurrent() - swipeStart) * 1000.0).rounded())
+                KeyboardSettings.defaults.set("\(engineName) \(ms) ms", forKey: "lastSwipeTiming")
+                self?.recordGesture(xs: xs, ys: ys, times: times, engine: engineName)
+            }
+            self.render()
         }
-        render()
     }
 
     /// Debugging aid: actual vs requested view height (App Group key "debugHeight").
@@ -2756,7 +2842,10 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
 
     func keyboardViewDidEndDeleteSwipe(_ view: KeyboardView) {
         guard panel != .emojiSearch else { return }
-        logic.endDeleteSwipe(in: document)
+        edit { [weak self] in
+            guard let self else { return }
+            self.logic.endDeleteSwipe(in: self.document)
+        }
     }
 
     func keyboardView(_ view: KeyboardView, didChangeCursorMode active: Bool) {
@@ -2768,7 +2857,10 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
     func keyboardView(_ view: KeyboardView, moveCursorBy offset: Int) {
         guard panel != .emojiSearch, offset != 0 else { return }
         isDraggingCursor = true
-        textDocumentProxy.adjustTextPosition(byCharacterOffset: offset)
+        edit { [weak self] in
+            self?.dictationPeriod = false
+            self?.textDocumentProxy.adjustTextPosition(byCharacterOffset: offset)
+        }
         // selectionDidChange will report an external change -> composer resets.
     }
 
@@ -2780,8 +2872,11 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
 
     func keyboardViewDidEndRepeatOrDrag(_ view: KeyboardView) {
         isDraggingCursor = false
-        applyTraits()
-        logic.flushSuggestions(in: document)
+        edits.run { [weak self] in
+            guard let self else { return }
+            self.applyTraits()
+            self.logic.flushSuggestions(in: self.document)
+        }
     }
 }
 
