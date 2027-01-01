@@ -235,9 +235,9 @@ final class NeuralSwipeTests: XCTestCase {
 
     /// A saved swipe index gives the same words as a freshly built one, and a broken file is rebuilt.
     func testSavedSwipeIndex() throws {
-        let layout = Layouts.layout(for: .de, page: .letters)
+        let layout = PlacedLayout.place(Layouts.german(showGlobe: false), width: 402, rowHeight: 54)
         let scale = 3.0
-        let geo = layout.makeGeometry(scale: scale)
+        let geo = layout.makeGeometry(scale: scale)!
         let p = GestureTests.path(for: "hallo", on: layout, scale: scale)
         let path = try XCTUnwrap(TestDicts.de.filePath)
         func swipe() throws -> [String] {
