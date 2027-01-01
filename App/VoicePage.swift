@@ -9,7 +9,7 @@ struct VoicePage: View {
     @State private var testText = ""
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(Dictation.Key.palette.rawValue, store: KeyboardSettings.defaults) private var palette = Dictation.Palette.rainbow
-    @AppStorage(Dictation.Key.autoStopSilence.rawValue, store: KeyboardSettings.defaults) private var autoStopSilence = Dictation.AutoStopSilence.normal
+    @AppStorage(Dictation.Key.autoStopSilence.rawValue, store: KeyboardSettings.defaults) private var autoStopSilence = Dictation.AutoStopSilence.off
     @AppStorage(Dictation.Key.preferPersonalWords.rawValue, store: KeyboardSettings.defaults) private var preferPersonalWords = true
     @AppStorage(Dictation.Key.soundFeedback.rawValue, store: KeyboardSettings.defaults) private var soundFeedback = false
 
@@ -86,13 +86,13 @@ struct VoicePage: View {
             } header: {
                 Text("Behavior")
             } footer: {
-                Text("Automatically stops recording after a pause in speech, and restores names and custom terms from your personal dictionary.")
+                Text("You can keep typing while you dictate. Tap the microphone key to stop. Automatically stops recording after a pause in speech (after 30 s when off), and restores names and custom terms from your personal dictionary.")
             }
             Section("Colors") {
                 ForEach(Dictation.Palette.allCases) { p in
                     Button { palette = p } label: {
                         HStack(spacing: 12) {
-                            WavePreview(palette: p).accessibilityHidden(true)  // decorative: the title names it
+                            RingPreview(palette: p).accessibilityHidden(true)  // decorative: the title names it
                             Text(p.title).foregroundStyle(.primary)
                             Spacer()
                             if palette == p {
@@ -226,37 +226,23 @@ struct VoicePage: View {
     }
 }
 
-/// The voice panel's wave in a palette as a still frame: drawn at the keyboard's size
-/// and scaled down so it looks the same.
-private struct WavePreview: UIViewRepresentable {
+/// The border around the microphone key in a palette, as a still frame.
+private struct RingPreview: UIViewRepresentable {
     let palette: Dictation.Palette
-    private static let size = CGSize(width: 205, height: 52)
-    private static let scale: CGFloat = 0.5
+    private static let size = CGSize(width: 44, height: 34)
 
     func makeUIView(context: Context) -> UIView {
         let box = UIView()
-        let pill = UIView(frame: CGRect(origin: .zero, size: Self.size))
-        pill.backgroundColor = UIColor.label.withAlphaComponent(0.06)
-        pill.layer.cornerRadius = Self.size.height / 2
-        pill.layer.cornerCurve = .continuous
-        pill.clipsToBounds = true
-        let wave = VoiceVisualizer(frame: pill.bounds)
-        wave.ink = .label
-        wave.showStill()
-        pill.addSubview(wave)
-        pill.layer.anchorPoint = .zero
-        pill.layer.position = .zero
-        pill.transform = CGAffineTransform(scaleX: Self.scale, y: Self.scale)
-        box.addSubview(pill)
+        let ring = DictationRing()
+        ring.place(around: CGRect(origin: .zero, size: Self.size).insetBy(dx: 2, dy: 2), cornerRadius: 8.5)
+        box.layer.addSublayer(ring)
         box.isUserInteractionEnabled = false
         return box
     }
 
     func updateUIView(_ box: UIView, context: Context) {
-        (box.subviews.first?.subviews.first as? VoiceVisualizer)?.palette = palette
+        (box.layer.sublayers?.first as? DictationRing)?.palette = palette
     }
 
-    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UIView, context: Context) -> CGSize? {
-        CGSize(width: Self.size.width * Self.scale, height: Self.size.height * Self.scale)
-    }
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UIView, context: Context) -> CGSize? { Self.size }
 }
