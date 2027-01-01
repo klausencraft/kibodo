@@ -1846,7 +1846,9 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
     /// the very first swipe has zero cold-start stall.
     private func loadNeuralSwipeIfNeeded() {
         guard gestureTypingSetting, !neuralSwipeLoaded,
+              // Without the model's source the build still leaves an empty .mlmodelc folder behind.
               let url = Bundle.main.url(forResource: "KibodoSwipe", withExtension: "mlmodelc")
+                .flatMap({ FileManager.default.fileExists(atPath: $0.appendingPathComponent("metadata.json").path) ? $0 : nil })
                 ?? Bundle.main.url(forResource: "KibodoSwipe", withExtension: "mlpackage") else { return }
         neuralSwipeLoaded = true
         let kb = logic.keyboard
