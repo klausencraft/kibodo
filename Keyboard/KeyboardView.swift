@@ -738,7 +738,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback {
         setNeedsDisplay()
     }
 
-    /// Predictable 1:1 linear horizontal cursor glide (zero jumpiness) + gentle vertical line stepping +
+    /// Predictable 1:1 linear horizontal cursor glide (zero jumpiness) + vertical line stepping +
     /// calm edge auto-scroll when held near the screen edges.
     private func updateSpaceCursorDrag(_ state: TouchState, at p: CGPoint, timestamp: TimeInterval) {
         let dx = p.x - state.spaceDragLastX
@@ -747,31 +747,29 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback {
         state.spaceDragLastY = p.y
         state.spaceDragLastTime = timestamp
 
-        // Strictly linear 1:1 mapping (~9.5 pt per character): completely predictable, never jumps whole words.
-        // Do NOT snap cursorAccumX to 0 on direction reversal so sub-character glide reverses smoothly.
-        let step: CGFloat = 9.5
-        state.cursorAccumX += dx / step
-        let charSteps = Int(state.cursorAccumX)
-        if charSteps != 0 {
-            state.cursorAccumX -= CGFloat(charSteps)
-            state.cursorAccumY = 0 // horizontal motion resets vertical accumulator so lines never jump accidentally
-            delegate?.keyboardView(self, moveCursorBy: charSteps)
-            Feedback.cursorTick(minInterval: 0.05)
-        }
-
-        // Only step vertically on a clearly deliberate vertical drag (>44 pt, strongly vertical).
-        if abs(dy) > abs(dx) * 2.0 {
-            if (dy > 0 && state.cursorAccumY < 0) || (dy < 0 && state.cursorAccumY > 0) {
-                state.cursorAccumY = 0
-            }
+        // Each movement counts for its dominant axis only, so a thumb drifting sideways on the way
+        // up doesn't keep cancelling the line step (and the other way round).
+        if abs(dy) > abs(dx) {
             state.cursorAccumY += dy
-            let lineStep: CGFloat = 44.0
+            let lineStep: CGFloat = 28.0
             if abs(state.cursorAccumY) >= lineStep {
                 let up = state.cursorAccumY < 0
                 state.cursorAccumY = 0
                 state.cursorAccumX = 0
                 delegate?.keyboardView(self, moveCursorVertical: up)
                 Feedback.cursorTick(minInterval: 0.08)
+            }
+        } else {
+            // Strictly linear 1:1 mapping (~9.5 pt per character): completely predictable, never jumps whole words.
+            // Do NOT snap cursorAccumX to 0 on direction reversal so sub-character glide reverses smoothly.
+            let step: CGFloat = 9.5
+            state.cursorAccumX += dx / step
+            let charSteps = Int(state.cursorAccumX)
+            if charSteps != 0 {
+                state.cursorAccumX -= CGFloat(charSteps)
+                state.cursorAccumY = 0
+                delegate?.keyboardView(self, moveCursorBy: charSteps)
+                Feedback.cursorTick(minInterval: 0.05)
             }
         }
 

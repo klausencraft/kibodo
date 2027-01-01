@@ -634,6 +634,22 @@ public final class InputLogic {
         onExternalChange(in: doc)
     }
 
+    /// Cursor offset (UTF-16) for one line up / down inside a wrapped paragraph, nil when the move
+    /// has to cross a line break. Extensions can't see where the host wraps, so a line is `width`
+    /// characters.
+    public static func wrappedLineOffset(before: String, after: String, up: Bool, width: Int) -> Int? {
+        let current = before.split(separator: "\n", omittingEmptySubsequences: false).last ?? ""
+        if up { return current.count >= width ? -current.suffix(width).utf16.count : nil }
+        let rest = after.split(separator: "\n", omittingEmptySubsequences: false).first ?? ""
+        let lastLine = max(current.count + rest.count - 1, 0) / width
+        return current.count / width < lastLine ? rest.prefix(width).utf16.count : nil
+    }
+
+    /// Where `column` lands on the last wrapped line of `paragraph` (moving up into it).
+    public static func lastLinePrefix(of paragraph: String, column: Int, width: Int) -> String {
+        String(paragraph.prefix(max(paragraph.count - 1, 0) / width * width + column))
+    }
+
     /// Word to delete at the end of `s`, with the spaces after it ("Hallo Welt " -> "Welt ").
     public static func wordChunk(endOf s: String) -> String {
         var chars = Array(s), i = chars.count
