@@ -396,6 +396,16 @@ final class GestureDecoder {
             return nil
         }
 
+        let file = dict.filePath.map { Self.indexFile(dictPath: $0, keyboard: keyboard) }
+        if let file, let data = try? Data(contentsOf: file, options: .mappedIfSafe),
+           let (keyPool, buckets) = Self.decode(data, keyCount: keyCentersX.count) {
+            let idx = Index(keyCentersX: keyCentersX, keyCentersY: keyCentersY, keyW: keyW,
+                            keyPool: keyPool, buckets: buckets)
+            if cache.count >= 8 { cache.removeAll() }
+            cache[key] = idx
+            return idx
+        }
+
         var words = dict.allWords()
         let needsFilter = words.count > Self.maxIndexedWords
         var keyPool: [Int16] = []
@@ -457,9 +467,89 @@ final class GestureDecoder {
             keyPool: keyPool,
             buckets: buckets
         )
+        if let file { Self.save(keyPool: keyPool, buckets: buckets, to: file) }
         if cache.count >= 8 { cache.removeAll() }
         cache[key] = idx
         return idx
+    }
+
+    // MARK: - Saved index (building it takes seconds for a large dictionary)
+
+    static let indexDirectory = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("KibodoSwipeIndex", isDirectory: true)
+
+    /// Named after everything the index depends on, so a changed dictionary or layout misses.
+    /// Bump "v1" when the indexing rules or the format change.
+    private static func indexFile(dictPath: String, keyboard: KeyboardGeometry) -> URL {
+        let attrs = try? FileManager.default.attributesOfItem(atPath: dictPath)
+        var id = "v1|\(dictPath)|\(attrs?[.size] ?? 0)|\(attrs?[.modificationDate] ?? 0)|\(keyboard.width)x\(keyboard.height)"
+        for k in keyboard.keys { id += "|\(k.code),\(k.x),\(k.y),\(k.width),\(k.height)" }
+        // FNV-1a: `Hasher` is seeded per process.
+        let hash = id.utf8.reduce(14695981039346656037 as UInt64) { ($0 ^ UInt64($1)) &* 1099511628211 }
+        return indexDirectory.appendingPathComponent(String(hash, radix: 16) + ".swipeindex")
+    }
+
+    private static func save(keyPool: [Int16], buckets: [KeyBucket: [Entry]], to file: URL) {
+        var data = Data()
+        func put<T>(_ value: T) { withUnsafeBytes(of: value) { data.append(contentsOf: $0) } }
+        put(UInt32(keyPool.count))
+        keyPool.forEach { put($0) }
+        put(UInt32(buckets.count))
+        for (bucket, entries) in buckets {
+            put(bucket.startIdx); put(bucket.endIdx); put(UInt32(entries.count))
+            for e in entries {
+                put(e.freq); put(e.keyCount); put(e.keyOffset); put(e.pathLen)
+                put(UInt8(min(e.word.utf8.count, 255)))
+                data.append(contentsOf: e.word.utf8.prefix(255))
+            }
+        }
+        let fm = FileManager.default
+        try? fm.createDirectory(at: indexDirectory, withIntermediateDirectories: true)
+        // Old layouts and app versions would pile up.
+        let old = (try? fm.contentsOfDirectory(at: indexDirectory, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
+        let date = { (url: URL) in (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? .distantPast }
+        if old.count >= 12 {
+            for url in old.sorted(by: { date($0) > date($1) }).dropFirst(11) { try? fm.removeItem(at: url) }
+        }
+        try? data.write(to: file, options: .atomic)
+    }
+
+    /// Nil for a truncated or nonsensical file (then the index is built again).
+    private static func decode(_ data: Data, keyCount: Int) -> ([Int16], [KeyBucket: [Entry]])? {
+        data.withUnsafeBytes { raw -> ([Int16], [KeyBucket: [Entry]])? in
+            var at = 0
+            func get<T>(_ type: T.Type) -> T? {
+                guard at + MemoryLayout<T>.size <= raw.count else { return nil }
+                defer { at += MemoryLayout<T>.size }
+                return raw.loadUnaligned(fromByteOffset: at, as: T.self)
+            }
+            guard let poolCount = get(UInt32.self), Int(poolCount) <= raw.count / 2 else { return nil }
+            var keyPool = [Int16]()
+            keyPool.reserveCapacity(Int(poolCount))
+            for _ in 0..<poolCount {
+                guard let k = get(Int16.self), k >= 0, k < keyCount else { return nil }
+                keyPool.append(k)
+            }
+            guard let bucketCount = get(UInt32.self) else { return nil }
+            var buckets: [KeyBucket: [Entry]] = [:]
+            for _ in 0..<bucketCount {
+                guard let start = get(Int16.self), let end = get(Int16.self), let n = get(UInt32.self),
+                      Int(n) <= raw.count / 11 else { return nil }
+                var entries = [Entry]()
+                entries.reserveCapacity(Int(n))
+                for _ in 0..<n {
+                    guard let freq = get(UInt8.self), let keys = get(UInt8.self), let offset = get(Int32.self),
+                          let pathLen = get(Float.self), let length = get(UInt8.self),
+                          keys > 0, offset >= 0, Int(offset) + Int(keys) <= keyPool.count,
+                          at + Int(length) <= raw.count else { return nil }
+                    let word = String(decoding: UnsafeRawBufferPointer(rebasing: raw[at..<at + Int(length)]), as: UTF8.self)
+                    at += Int(length)
+                    entries.append(Entry(word: word, freq: freq, keyOffset: offset, keyCount: keys, pathLen: pathLen))
+                }
+                buckets[KeyBucket(startIdx: start, endIdx: end)] = entries
+            }
+            return at == raw.count ? (keyPool, buckets) : nil
+        }
     }
 
     @inline(__always)

@@ -633,6 +633,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
             updateEmojiShortcuts()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
                 self?.loadNeuralSwipeIfNeeded()
+                self?.scheduleGesturePrewarm()
             }
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
@@ -1841,9 +1842,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
         updateEmojiShortcuts()
         if hasAppeared {
             updateLanguageModel()
-            if neuralSwipeDecoder != nil {
-                scheduleGesturePrewarm()
-            }
+            scheduleGesturePrewarm()
         }
     }
 
@@ -1855,7 +1854,9 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
     /// the very first swipe has zero cold-start stall.
     private func loadNeuralSwipeIfNeeded() {
         guard gestureTypingSetting, !neuralSwipeLoaded,
+              // Without the model's source the build still leaves an empty .mlmodelc folder behind.
               let url = Bundle.main.url(forResource: "KibodoSwipe", withExtension: "mlmodelc")
+                .flatMap({ FileManager.default.fileExists(atPath: $0.appendingPathComponent("metadata.json").path) ? $0 : nil })
                 ?? Bundle.main.url(forResource: "KibodoSwipe", withExtension: "mlpackage") else { return }
         neuralSwipeLoaded = true
         let kb = logic.keyboard
@@ -1910,8 +1911,12 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
     private var pendingPrewarm: DispatchWorkItem?
     private func scheduleGesturePrewarm() {
         pendingPrewarm?.cancel()
-        guard hasAppeared, gestureTypingSetting, let kb = logic.keyboard,
-              let decoder = neuralSwipeDecoder else { return }
+        guard hasAppeared, gestureTypingSetting, let kb = logic.keyboard else { return }
+        guard let decoder = neuralSwipeDecoder else {
+            // No bundled swipe model: build the geometric decoder's index now, not on the first swipe.
+            if !neuralSwipeLoaded { engine.async { [suggester] in suggester.prewarmGesture(keyboard: kb) } }
+            return
+        }
         let lang = language
         let primaryPath = dictionaries[lang]?.filePath
             ?? ImportedFiles.existing(.dictionary, language: lang.rawValue)?.path

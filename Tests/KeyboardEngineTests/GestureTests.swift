@@ -232,4 +232,26 @@ final class NeuralSwipeTests: XCTestCase {
         let avgMs = (CFAbsoluteTimeGetCurrent() - t0) * 1000.0 / 5.0
         XCTAssertLessThan(avgMs, 50.0, "Swipe avg \(avgMs) ms — trie cache is thrashing!")
     }
+
+    /// A saved swipe index gives the same words as a freshly built one, and a broken file is rebuilt.
+    func testSavedSwipeIndex() throws {
+        let layout = PlacedLayout.place(Layouts.german(showGlobe: false), width: 402, rowHeight: 54)
+        let scale = 3.0
+        let geo = layout.makeGeometry(scale: scale)!
+        let p = GestureTests.path(for: "hallo", on: layout, scale: scale)
+        let path = try XCTUnwrap(TestDicts.de.filePath)
+        func swipe() throws -> [String] {
+            let dict = try XCTUnwrap(LatinDictionary(path: path, locale: "de_DE"))
+            return dict.gestureSuggestions(xs: p.xs, ys: p.ys, times: p.ts, prevWords: [], keyboard: geo).map(\.word)
+        }
+        let fm = FileManager.default
+        try? fm.removeItem(at: GestureDecoder.indexDirectory)
+        let built = try swipe()
+        let files = try fm.contentsOfDirectory(at: GestureDecoder.indexDirectory, includingPropertiesForKeys: nil)
+        XCTAssertEqual(files.count, 1)
+        XCTAssertEqual(try swipe(), built)
+        try Data([1, 2, 3]).write(to: files[0])
+        XCTAssertEqual(try swipe(), built)
+        XCTAssertGreaterThan(try Data(contentsOf: files[0]).count, 3)
+    }
 }
