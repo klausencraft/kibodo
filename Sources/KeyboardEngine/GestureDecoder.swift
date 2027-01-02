@@ -56,7 +56,9 @@ final class GestureDecoder {
         let layoutSig: Int
     }
 
-    private var cache: [CacheKey: Index] = [:]
+    /// One layout only: an index is tens of MB, and keeping one per layout (one-handed, landscape,
+    /// resized) gets the keyboard killed. Others reload from their saved file.
+    private var cache: (key: CacheKey, index: Index)?
 
     func prewarm(dict: LatinDictionary, keyboard: KeyboardGeometry) {
         guard keyboard.width > 0, keyboard.height > 0 else { return }
@@ -350,7 +352,8 @@ final class GestureDecoder {
         }
         let key = CacheKey(dictId: ObjectIdentifier(dict), generation: dict.generation,
                            layoutSig: hasher.finalize())
-        if let existing = cache[key] { return existing }
+        if let cache, cache.key == key { return cache.index }
+        cache = nil // free the old one before loading or building the next
 
         var letterWidths: [Float] = []
         letterWidths.reserveCapacity(keyboard.keys.count)
@@ -404,8 +407,7 @@ final class GestureDecoder {
            let (keyPool, wordPool, buckets) = Self.decode(data, keyCount: keyCentersX.count) {
             let idx = Index(keyCentersX: keyCentersX, keyCentersY: keyCentersY, keyW: keyW,
                             keyPool: keyPool, wordPool: wordPool, buckets: buckets)
-            if cache.count >= 8 { cache.removeAll() }
-            cache[key] = idx
+            cache = (key, idx)
             return idx
         }
 
@@ -475,8 +477,7 @@ final class GestureDecoder {
             buckets: buckets
         )
         if let file { Self.save(keyPool: keyPool, wordPool: wordPool, buckets: buckets, to: file) }
-        if cache.count >= 8 { cache.removeAll() }
-        cache[key] = idx
+        cache = (key, idx)
         return idx
     }
 
