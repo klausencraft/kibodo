@@ -234,7 +234,7 @@ private struct RingPreview: UIViewRepresentable {
     func makeUIView(context: Context) -> UIView {
         let box = UIView()
         let ring = DictationRing()
-        ring.place(around: CGRect(origin: .zero, size: Self.size).insetBy(dx: 2, dy: 2), cornerRadius: 8.5)
+        ring.place(inside: CGRect(origin: .zero, size: Self.size), cornerRadius: 8.5)
         box.layer.addSublayer(ring)
         box.isUserInteractionEnabled = false
         return box
