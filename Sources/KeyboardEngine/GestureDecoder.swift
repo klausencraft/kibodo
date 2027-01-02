@@ -392,7 +392,8 @@ final class GestureDecoder {
             let lower = String(ch).lowercased()
             if let f = lower.first, let i = charToIdx[f] { return i }
             let folded = lower.folding(options: [.diacriticInsensitive], locale: nil)
-            if let f = folded.first, let i = charToIdx[f] { return i }
+            // Remembered: folding allocates, and Romanian needs it in every few words.
+            if let f = folded.first, let i = charToIdx[f] { charToIdx[ch] = i; return i }
             return nil
         }
 
