@@ -209,6 +209,19 @@ public final class LatinDictionary {
         }
     }
 
+    /// How many words `allWords` would return, without building them.
+    var wordCount: Int {
+        var buf = [Int32](repeating: 0, count: 48)
+        var token: Int32 = 0
+        var total = 0
+        repeat {
+            var count: Int32 = 0
+            token = Int32(buf.withUnsafeMutableBufferPointer { lc_dictionary_next_word(handle, token, $0.baseAddress, &count) })
+            if count > 0 { total += 1 }
+        } while token != 0
+        return total
+    }
+
     /// Pre-warms the fallback geometric gesture index for this dictionary and layout.
     func prewarmGestureIndex(keyboard: KeyboardGeometry) {
         gestureDecoder.prewarm(dict: self, keyboard: keyboard)

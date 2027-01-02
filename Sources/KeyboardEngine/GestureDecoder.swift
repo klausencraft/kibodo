@@ -406,21 +406,21 @@ final class GestureDecoder {
             return idx
         }
 
-        var words = dict.allWords()
-        let needsFilter = words.count > Self.maxIndexedWords
+        // Words are streamed, never collected: the keyboard has little memory.
+        let wordCount = dict.wordCount
+        let needsFilter = wordCount > Self.maxIndexedWords
         var keyPool: [Int16] = []
-        keyPool.reserveCapacity(min(words.count, Self.maxIndexedWords) * 7)
+        keyPool.reserveCapacity(min(wordCount, Self.maxIndexedWords) * 7)
         var buckets: [KeyBucket: [Entry]] = [:]
         buckets.reserveCapacity(512)
 
         var tmpKeys: [Int16] = []
         tmpKeys.reserveCapacity(24)
 
-        for w in words {
-            guard w.count >= 2, w.count <= 24 else { continue }
-            let p = dict.probability(of: w)
-            if needsFilter && p < 45 { continue }
-            guard p >= 1 else { continue }
+        dict.forEachWordWithProbability { codePoints, p in
+            if needsFilter && p < 45 { return }
+            let w = String(codePoints: codePoints)
+            guard w.count >= 2, w.count <= 24 else { return }
 
             tmpKeys.removeAll(keepingCapacity: true)
             var lastIdx: Int16 = -1
@@ -431,7 +431,7 @@ final class GestureDecoder {
                 lastIdx = ki
                 tmpKeys.append(ki)
             }
-            guard ok, !tmpKeys.isEmpty else { continue }
+            guard ok, !tmpKeys.isEmpty else { return }
 
             let firstIdx = tmpKeys[0]
             let endIdx = tmpKeys[tmpKeys.count - 1]
@@ -459,7 +459,6 @@ final class GestureDecoder {
             buckets[KeyBucket(startIdx: firstIdx, endIdx: endIdx), default: []].append(entry)
         }
 
-        words.removeAll()
         let idx = Index(
             keyCentersX: keyCentersX,
             keyCentersY: keyCentersY,
@@ -490,7 +489,26 @@ final class GestureDecoder {
     }
 
     private static func save(keyPool: [Int16], buckets: [KeyBucket: [Entry]], to file: URL) {
+        let fm = FileManager.default
+        try? fm.createDirectory(at: indexDirectory, withIntermediateDirectories: true)
+        // Old layouts and app versions would pile up.
+        let old = (try? fm.contentsOfDirectory(at: indexDirectory, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
+        let date = { (url: URL) in (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? .distantPast }
+        if old.count >= 12 {
+            for url in old.sorted(by: { date($0) > date($1) }).dropFirst(11) { try? fm.removeItem(at: url) }
+        }
+        // Written in chunks (a second copy of the whole index in memory could get the keyboard
+        // killed), then renamed, so a half-written file is never read.
+        let partial = file.appendingPathExtension("partial")
+        guard fm.createFile(atPath: partial.path, contents: nil),
+              let handle = try? FileHandle(forWritingTo: partial) else { return }
+        defer { try? handle.close() }
         var data = Data()
+        var failed = false
+        func flush() {
+            do { try handle.write(contentsOf: data) } catch { failed = true }
+            data.removeAll(keepingCapacity: true)
+        }
         func put<T>(_ value: T) { withUnsafeBytes(of: value) { data.append(contentsOf: $0) } }
         put(UInt32(keyPool.count))
         keyPool.forEach { put($0) }
@@ -501,17 +519,11 @@ final class GestureDecoder {
                 put(e.freq); put(e.keyCount); put(e.keyOffset); put(e.pathLen)
                 put(UInt8(min(e.word.utf8.count, 255)))
                 data.append(contentsOf: e.word.utf8.prefix(255))
+                if data.count >= 1 << 16 { flush() }
             }
         }
-        let fm = FileManager.default
-        try? fm.createDirectory(at: indexDirectory, withIntermediateDirectories: true)
-        // Old layouts and app versions would pile up.
-        let old = (try? fm.contentsOfDirectory(at: indexDirectory, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
-        let date = { (url: URL) in (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? .distantPast }
-        if old.count >= 12 {
-            for url in old.sorted(by: { date($0) > date($1) }).dropFirst(11) { try? fm.removeItem(at: url) }
-        }
-        try? data.write(to: file, options: .atomic)
+        flush()
+        if failed || rename(partial.path, file.path) != 0 { try? fm.removeItem(at: partial) }
     }
 
     /// Nil for a truncated or nonsensical file (then the index is built again).
