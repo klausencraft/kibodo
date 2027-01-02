@@ -19,7 +19,8 @@ final class GestureDecoder {
     private static let maxIndexedWords = 250_000
 
     private struct Entry {
-        let word: String
+        let wordStart: Int32
+        let wordLen: UInt8
         let freq: UInt8
         let keyOffset: Int32
         let keyCount: UInt8
@@ -39,6 +40,7 @@ final class GestureDecoder {
         let keyW: Float
         /// Contiguous packed deduplicated key-index sequences for all indexed entries.
         let keyPool: [Int16]
+        let wordPool: [UInt8]
         let buckets: [KeyBucket: [Entry]]
     }
 
@@ -324,7 +326,7 @@ final class GestureDecoder {
 
                     if rawScore > bestRawScore { bestRawScore = rawScore }
                     if rawScore > -2.5 {
-                        scored.append((e.word, rawScore))
+                        scored.append((String(decoding: index.wordPool[Int(e.wordStart)..<Int(e.wordStart) + Int(e.wordLen)], as: UTF8.self), rawScore))
                     }
                 }
             }
@@ -392,35 +394,38 @@ final class GestureDecoder {
             let lower = String(ch).lowercased()
             if let f = lower.first, let i = charToIdx[f] { return i }
             let folded = lower.folding(options: [.diacriticInsensitive], locale: nil)
-            if let f = folded.first, let i = charToIdx[f] { return i }
+            // Remembered: folding allocates, and Romanian needs it in every few words.
+            if let f = folded.first, let i = charToIdx[f] { charToIdx[ch] = i; return i }
             return nil
         }
 
         let file = dict.filePath.map { Self.indexFile(dictPath: $0, keyboard: keyboard) }
         if let file, let data = try? Data(contentsOf: file, options: .mappedIfSafe),
-           let (keyPool, buckets) = Self.decode(data, keyCount: keyCentersX.count) {
+           let (keyPool, wordPool, buckets) = Self.decode(data, keyCount: keyCentersX.count) {
             let idx = Index(keyCentersX: keyCentersX, keyCentersY: keyCentersY, keyW: keyW,
-                            keyPool: keyPool, buckets: buckets)
+                            keyPool: keyPool, wordPool: wordPool, buckets: buckets)
             if cache.count >= 8 { cache.removeAll() }
             cache[key] = idx
             return idx
         }
 
-        var words = dict.allWords()
-        let needsFilter = words.count > Self.maxIndexedWords
+        // Words are streamed, never collected: the keyboard has little memory.
+        let wordCount = dict.wordCount
+        let needsFilter = wordCount > Self.maxIndexedWords
         var keyPool: [Int16] = []
-        keyPool.reserveCapacity(min(words.count, Self.maxIndexedWords) * 7)
+        keyPool.reserveCapacity(wordCount * 10)
         var buckets: [KeyBucket: [Entry]] = [:]
         buckets.reserveCapacity(512)
+        var wordPool: [UInt8] = []
+        wordPool.reserveCapacity(wordCount * 16)
 
         var tmpKeys: [Int16] = []
         tmpKeys.reserveCapacity(24)
 
-        for w in words {
-            guard w.count >= 2, w.count <= 24 else { continue }
-            let p = dict.probability(of: w)
-            if needsFilter && p < 45 { continue }
-            guard p >= 1 else { continue }
+        dict.forEachWordWithProbability { codePoints, p in
+            if needsFilter && p < 45 { return }
+            let w = String(codePoints: codePoints)
+            guard w.count >= 2, w.count <= 24 else { return }
 
             tmpKeys.removeAll(keepingCapacity: true)
             var lastIdx: Int16 = -1
@@ -431,7 +436,7 @@ final class GestureDecoder {
                 lastIdx = ki
                 tmpKeys.append(ki)
             }
-            guard ok, !tmpKeys.isEmpty else { continue }
+            guard ok, !tmpKeys.isEmpty else { return }
 
             let firstIdx = tmpKeys[0]
             let endIdx = tmpKeys[tmpKeys.count - 1]
@@ -450,24 +455,26 @@ final class GestureDecoder {
             let offset = Int32(keyPool.count)
             keyPool.append(contentsOf: tmpKeys)
             let entry = Entry(
-                word: w,
+                wordStart: Int32(wordPool.count),
+                wordLen: UInt8(min(w.utf8.count, 255)),
                 freq: UInt8(min(max(p, 0), 255)),
                 keyOffset: offset,
                 keyCount: UInt8(min(tmpKeys.count, 255)),
                 pathLen: tLen
             )
+            wordPool.append(contentsOf: w.utf8.prefix(255))
             buckets[KeyBucket(startIdx: firstIdx, endIdx: endIdx), default: []].append(entry)
         }
 
-        words.removeAll()
         let idx = Index(
             keyCentersX: keyCentersX,
             keyCentersY: keyCentersY,
             keyW: keyW,
             keyPool: keyPool,
+            wordPool: wordPool,
             buckets: buckets
         )
-        if let file { Self.save(keyPool: keyPool, buckets: buckets, to: file) }
+        if let file { Self.save(keyPool: keyPool, wordPool: wordPool, buckets: buckets, to: file) }
         if cache.count >= 8 { cache.removeAll() }
         cache[key] = idx
         return idx
@@ -489,20 +496,7 @@ final class GestureDecoder {
         return indexDirectory.appendingPathComponent(String(hash, radix: 16) + ".swipeindex")
     }
 
-    private static func save(keyPool: [Int16], buckets: [KeyBucket: [Entry]], to file: URL) {
-        var data = Data()
-        func put<T>(_ value: T) { withUnsafeBytes(of: value) { data.append(contentsOf: $0) } }
-        put(UInt32(keyPool.count))
-        keyPool.forEach { put($0) }
-        put(UInt32(buckets.count))
-        for (bucket, entries) in buckets {
-            put(bucket.startIdx); put(bucket.endIdx); put(UInt32(entries.count))
-            for e in entries {
-                put(e.freq); put(e.keyCount); put(e.keyOffset); put(e.pathLen)
-                put(UInt8(min(e.word.utf8.count, 255)))
-                data.append(contentsOf: e.word.utf8.prefix(255))
-            }
-        }
+    private static func save(keyPool: [Int16], wordPool: [UInt8], buckets: [KeyBucket: [Entry]], to file: URL) {
         let fm = FileManager.default
         try? fm.createDirectory(at: indexDirectory, withIntermediateDirectories: true)
         // Old layouts and app versions would pile up.
@@ -511,12 +505,38 @@ final class GestureDecoder {
         if old.count >= 12 {
             for url in old.sorted(by: { date($0) > date($1) }).dropFirst(11) { try? fm.removeItem(at: url) }
         }
-        try? data.write(to: file, options: .atomic)
+        // Written in chunks (a second copy of the whole index in memory could get the keyboard
+        // killed), then renamed, so a half-written file is never read.
+        let partial = file.appendingPathExtension("partial")
+        guard fm.createFile(atPath: partial.path, contents: nil),
+              let handle = try? FileHandle(forWritingTo: partial) else { return }
+        defer { try? handle.close() }
+        var data = Data()
+        var failed = false
+        func flush() {
+            do { try handle.write(contentsOf: data) } catch { failed = true }
+            data.removeAll(keepingCapacity: true)
+        }
+        func put<T>(_ value: T) { withUnsafeBytes(of: value) { data.append(contentsOf: $0) } }
+        put(UInt32(keyPool.count))
+        keyPool.forEach { put($0) }
+        put(UInt32(buckets.count))
+        for (bucket, entries) in buckets {
+            put(bucket.startIdx); put(bucket.endIdx); put(UInt32(entries.count))
+            for e in entries {
+                put(e.freq); put(e.keyCount); put(e.keyOffset); put(e.pathLen)
+                put(e.wordLen)
+                data.append(contentsOf: wordPool[Int(e.wordStart)..<Int(e.wordStart) + Int(e.wordLen)])
+                if data.count >= 1 << 16 { flush() }
+            }
+        }
+        flush()
+        if failed || rename(partial.path, file.path) != 0 { try? fm.removeItem(at: partial) }
     }
 
     /// Nil for a truncated or nonsensical file (then the index is built again).
-    private static func decode(_ data: Data, keyCount: Int) -> ([Int16], [KeyBucket: [Entry]])? {
-        data.withUnsafeBytes { raw -> ([Int16], [KeyBucket: [Entry]])? in
+    private static func decode(_ data: Data, keyCount: Int) -> ([Int16], [UInt8], [KeyBucket: [Entry]])? {
+        data.withUnsafeBytes { raw -> ([Int16], [UInt8], [KeyBucket: [Entry]])? in
             var at = 0
             func get<T>(_ type: T.Type) -> T? {
                 guard at + MemoryLayout<T>.size <= raw.count else { return nil }
@@ -532,6 +552,8 @@ final class GestureDecoder {
             }
             guard let bucketCount = get(UInt32.self) else { return nil }
             var buckets: [KeyBucket: [Entry]] = [:]
+            var wordPool: [UInt8] = []
+            wordPool.reserveCapacity(raw.count / 2)
             for _ in 0..<bucketCount {
                 guard let start = get(Int16.self), let end = get(Int16.self), let n = get(UInt32.self),
                       Int(n) <= raw.count / 11 else { return nil }
@@ -542,13 +564,14 @@ final class GestureDecoder {
                           let pathLen = get(Float.self), let length = get(UInt8.self),
                           keys > 0, offset >= 0, Int(offset) + Int(keys) <= keyPool.count,
                           at + Int(length) <= raw.count else { return nil }
-                    let word = String(decoding: UnsafeRawBufferPointer(rebasing: raw[at..<at + Int(length)]), as: UTF8.self)
+                    let wordStart = Int32(wordPool.count)
+                    wordPool.append(contentsOf: UnsafeRawBufferPointer(rebasing: raw[at..<at + Int(length)]))
                     at += Int(length)
-                    entries.append(Entry(word: word, freq: freq, keyOffset: offset, keyCount: keys, pathLen: pathLen))
+                    entries.append(Entry(wordStart: wordStart, wordLen: length, freq: freq, keyOffset: offset, keyCount: keys, pathLen: pathLen))
                 }
                 buckets[KeyBucket(startIdx: start, endIdx: end)] = entries
             }
-            return at == raw.count ? (keyPool, buckets) : nil
+            return at == raw.count ? (keyPool, wordPool, buckets) : nil
         }
     }
 
