@@ -7,6 +7,9 @@ public final class EditQueue {
 
     public init() {}
 
+    /// Nothing is waiting.
+    public var isEmpty: Bool { slots.isEmpty }
+
     /// Runs `edit` now, or after the places reserved before it are filled.
     public func run(_ edit: @escaping () -> Void) {
         // An edit made by the edit that is running belongs to it.

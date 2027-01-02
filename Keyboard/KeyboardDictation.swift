@@ -18,6 +18,8 @@ final class KeyboardDictation {
         case recording
         /// Loudness of the latest chunk, 0…1 (for the ring around the key).
         case level(Float)
+        /// What has been said since the last cut, as understood so far. The cut replaces it.
+        case partial(String)
         /// Recording stopped, text is still being transcribed.
         case finishing(loading: ModelLoad?)
         /// Everything said has been transcribed.
@@ -44,8 +46,8 @@ final class KeyboardDictation {
 
     var onEvent: ((Event) -> Void)?
     /// Called when a stretch of speech is cut off to be transcribed; the result takes its text
-    /// (empty when there is none). Asked for right away, so later typing can wait behind it.
-    var reserveInsert: (() -> (String) -> Void)?
+    /// (nil when that failed). Asked for right away, so later typing can wait behind it.
+    var reserveInsert: (() -> (String?) -> Void)?
     private var capture: WebCapture?
     /// The recording so far, already at 16 kHz (converted chunk by chunk: a third of the memory
     /// of the 48 kHz input, and nothing left to resample when it stops).
@@ -63,6 +65,15 @@ final class KeyboardDictation {
     private var lastTranscription: Task<Void, Never>?
     /// Something was already cut off in this recording.
     private var hasCut = false
+    /// Counts the cuts, so a preview of audio that has since been cut off is dropped.
+    private var segment = 0
+    private var previewing = false
+    private var previewedSamples = 0
+    /// Text for the audio since the last cut is on screen.
+    private var previewShown = false
+    /// How long a silence without speech ends the recording (seconds).
+    private var idleLimit: Double = 30
+    private var lastError = ""
     private var job = 0
     private var minDB: Float = 0, maxDB: Float = -100
     /// Background noise estimate: follows quiet chunks at once, louder ones only slowly.
@@ -91,8 +102,11 @@ final class KeyboardDictation {
         pending = nil
         captureStarted = false
         hasCut = false
+        previewShown = false
+        previewedSamples = 0
         noiseFloor = nil
         autoStopSilenceSeconds = Dictation.autoStopSilence.seconds
+        idleLimit = autoStopSilenceSeconds == nil ? 30 : 8
         hasHeardSpeech = false
         speechSamples = 0
         silenceSamples = 0
@@ -159,7 +173,13 @@ final class KeyboardDictation {
         guard recording else { return }
         silenceSamples = 0
         idleSamples = 0
-        guard SpeechModel.shared.isLoaded, hasHeardSpeech || speechSamples >= 1_600 else { return }
+        idleLimit = autoStopSilenceSeconds == nil ? 30 : 8
+        guard SpeechModel.shared.isLoaded, previewShown || hasHeardSpeech || speechSamples >= 1_600 else { return }
+        cut()
+    }
+
+    /// Hands the audio recorded so far to be transcribed for good; recording goes on.
+    private func cut() {
         var audio = samples
         samples = []
         audio.append(contentsOf: resampler?.flush() ?? [])
@@ -235,6 +255,7 @@ final class KeyboardDictation {
             // 0 near the background noise, 1 about 30 dB above it.
             onEvent?(.level(db < -65 ? 0 : min(max((db - floor - 4) / 26, 0), 1)))
             updateSilenceDetection(db: db, floor: floor, addedSamples: addedCount)
+            updateText()
         case .stopped:
             startWatchdog?.invalidate()
             startWatchdog = nil
@@ -260,6 +281,38 @@ final class KeyboardDictation {
         }
     }
 
+    /// Shows the text while the user speaks: the audio since the last cut is transcribed again as
+    /// it grows (Parakeet doesn't stream), and cut off for good at a pause.
+    private func updateText() {
+        guard recording, hasHeardSpeech, SpeechModel.shared.isLoaded else { return }
+        let pause = Double(silenceSamples) / 16_000, length = Double(samples.count) / 16_000
+        if pause >= 0.9 || (length > 12 && pause >= 0.3) || length > 25 {
+            // The pause goes on counting towards the automatic stop.
+            idleSamples = silenceSamples
+            idleLimit = autoStopSilenceSeconds ?? 30
+            cut()
+        } else {
+            preview()
+        }
+    }
+
+    private func preview() {
+        guard !previewing, transcriptions == 0, samples.count >= previewedSamples + 11_200 else { return }
+        previewing = true
+        previewedSamples = samples.count
+        let audio = samples, current = job, cuts = segment, language = language
+        let previous = lastTranscription
+        lastTranscription = Task { [weak self] in
+            await previous?.value
+            let text = try? await Self.recognize(audio, language: language)
+            guard let self else { return }
+            self.previewing = false
+            guard current == self.job, cuts == self.segment, self.recording, let text, !text.isEmpty else { return }
+            self.previewShown = true
+            self.onEvent?(.partial(text))
+        }
+    }
+
     /// Sample-accurate silence detection built on top of the adaptive `noiseFloor` estimate.
     /// Speech counts after >= 0.30 s. The recording stops after the chosen pause (8 s if nothing
     /// is said at all); with the setting off, after 30 s, so a forgotten microphone ends.
@@ -279,7 +332,7 @@ final class KeyboardDictation {
                 // Allow brief dips without losing speech onset, otherwise reset slowly.
                 speechSamples = max(0, speechSamples - addedSamples / 2)
                 idleSamples += addedSamples
-                if idleSamples >= Int((autoStopSilenceSeconds == nil ? 30.0 : 8.0) * 16_000) {
+                if idleSamples >= Int(idleLimit * 16_000) {
                     autoStop("no speech")
                 }
             }
@@ -321,7 +374,7 @@ final class KeyboardDictation {
             }
         }
         // Nothing said (since the last cut): transcribing silence makes words up.
-        let nothingSaid = !hasHeardSpeech && (autoStoppedOnSilence || (hasCut && speechSamples < 1_600))
+        let nothingSaid = !previewShown && !hasHeardSpeech && (autoStoppedOnSilence || (hasCut && speechSamples < 1_600))
         Dictation.log("keyboard stopped: \(String(format: "%.1f", Double(audio.count) / 16_000)) s, level \(String(format: "%.0f…%.0f dB", minDB, maxDB))")
         minDB = 0; maxDB = -100
         guard !nothingSaid, Double(audio.count) / 16_000 > 0.25 else {
@@ -336,7 +389,7 @@ final class KeyboardDictation {
         if pending == nil {
             onEvent?(.done)
         } else {
-            onEvent?(.failed(String(localized: "Transcription failed. Tap the microphone to try again."), .retry))
+            onEvent?(.failed(String(localized: "Transcription failed. Tap the microphone to try again.") + " (\(lastError))", .retry))
         }
     }
 
@@ -345,48 +398,62 @@ final class KeyboardDictation {
             : Dictation.preparedBuild == Dictation.currentBuild ? .cached : .firstTime
     }
 
+    private var language: Language? {
+        Language(rawValue: String((Dictation.defaults.string(forKey: Dictation.Key.language.rawValue) ?? "").prefix(2)))
+    }
+
     /// `audio`: 16 kHz mono. Transcriptions run one after the other, so text keeps its order.
     private func transcribe(_ audio: [Float]) {
         transcriptions += 1
+        segment += 1
+        previewedSamples = 0
+        let shown = previewShown
+        previewShown = false
         let current = job
         // Without the model yet, typing doesn't wait for this text (see `flush`).
         let reserved = SpeechModel.shared.isLoaded ? reserveInsert?() : nil
-        let language = Language(rawValue: String((Dictation.defaults.string(forKey: Dictation.Key.language.rawValue) ?? "").prefix(2)))
+        let language = language
         let previous = lastTranscription
         lastTranscription = Task { [weak self] in
             await previous?.value
             var text: String?
             do {
-                // Off the main thread: up to 5 minutes of samples are copied here.
-                let padded = await Task.detached(priority: .userInitiated) { () -> [Float] in
-                    var audio = audio
-                    let target = 16_000
-                    audio.append(contentsOf: [Float](repeating: 0, count: max(target / 2, target * 3 / 2 - audio.count)))
-                    return audio
-                }.value
-                let waited = Date()
-                let manager = try await SpeechModel.shared.manager()
-                let wait = Date().timeIntervalSince(waited)
-                if wait > 0.05 { Dictation.log("keyboard waited \(String(format: "%.1f", wait)) s for the model after stopping") }
-                var decoder = TdtDecoderState.make(decoderLayers: await manager.decoderLayerCount)
                 let t0 = Date()
-                let result = try await manager.transcribe(padded, decoderState: &decoder, language: language)
+                text = try await Self.recognize(audio, language: language)
                 Dictation.log("keyboard transcribed in \(String(format: "%.2f", Date().timeIntervalSince(t0))) s")
-                SpeechModel.shared.noteUse()
-                text = result.text.trimmingCharacters(in: .whitespacesAndNewlines)
             } catch {
                 Dictation.log("keyboard transcription failed: \(error.localizedDescription)")
+                self?.lastError = error.localizedDescription
             }
             guard let self, current == self.job else { return }
             self.transcriptions -= 1
-            (reserved ?? self.reserveInsert?())?(text ?? "")
+            (reserved ?? self.reserveInsert?())?(text)
             if text == nil {
-                self.pending = (self.pending ?? []) + audio
+                // With a preview on screen the words are already there; a retry would repeat them.
+                if !shown { self.pending = (self.pending ?? []) + audio }
                 // Ends the recording; the failure is reported once everything has been tried.
                 self.stop()
             }
             if !self.recording, self.transcriptions == 0 { self.report() }
         }
+    }
+
+    private static func recognize(_ audio: [Float], language: Language?) async throws -> String {
+        // Off the main thread: up to 5 minutes of samples are copied here.
+        let padded = await Task.detached(priority: .userInitiated) { () -> [Float] in
+            var audio = audio
+            let target = 16_000
+            audio.append(contentsOf: [Float](repeating: 0, count: max(target / 2, target * 3 / 2 - audio.count)))
+            return audio
+        }.value
+        let waited = Date()
+        let manager = try await SpeechModel.shared.manager()
+        let wait = Date().timeIntervalSince(waited)
+        if wait > 0.05 { Dictation.log("keyboard waited \(String(format: "%.1f", wait)) s for the model after stopping") }
+        var decoder = TdtDecoderState.make(decoderLayers: await manager.decoderLayerCount)
+        let result = try await manager.transcribe(padded, decoderState: &decoder, language: language)
+        SpeechModel.shared.noteUse()
+        return result.text.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     /// RMS in dBFS.

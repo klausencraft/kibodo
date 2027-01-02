@@ -166,6 +166,10 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
     }
     /// Whether the running voice input has inserted anything.
     private var dictationHeard = false
+    /// What the text field holds for the speech that is still being spoken, and what was in
+    /// front of it when it started.
+    private var provisional = ""
+    private var provisionalBefore = ""
     /// The last dictated text ended in a period the recogniser added.
     private var dictationPeriod = false
     private let edits = EditQueue()
@@ -1360,7 +1364,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
         let d = KeyboardDictation()
         d.reserveInsert = { [weak self] in
             guard let fill = self?.edits.reserve() else { return { _ in } }
-            return { text in fill { self?.insertDictation(text) } }
+            return { text in fill { self?.insertDictation(text, final: true) } }
         }
         d.onEvent = { [weak self] event in
             guard let self else { return }
@@ -1369,6 +1373,9 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
                 Feedback.voiceStart(playSound: Dictation.soundFeedback)
                 UIAccessibility.post(notification: .announcement, argument: String(localized: "Listening …"))
             case .level(let level): self.keyboardView.setDictationLevel(level)
+            // Not while a key waits for the text before it: this belongs after that key.
+            case .partial(let text):
+                if self.edits.isEmpty { self.insertDictation(text, final: false) }
             case .finishing(let load):
                 self.keyboardView.setDictationLevel(0)
                 if load == .firstTime {
@@ -1430,6 +1437,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
         Dictation.defaults.set(language.rawValue, forKey: Dictation.Key.language.rawValue)
         dictating = true
         dictationHeard = false
+        provisional = ""
         setPanel(.keys)
         // Typing goes on meanwhile: suggestions come back and the key with the ring stops it.
         // A layout without that key (number pad) keeps the action bar's microphone instead.
@@ -1469,17 +1477,23 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
         endDictation()
     }
 
-    /// Inserts dictated text like pasted text, with a space before it after a word and smart
-    /// mid-sentence casing (never lowercasing German nouns, acronyms, or English "I").
-    private func insertDictation(_ text: String) {
-        guard !text.isEmpty else { return }
-        dictationHeard = true
+    /// Puts dictated text in the field. While it is still being spoken it is provisional, and
+    /// the next version replaces it. `text` is nil or empty when the last version stays.
+    private func insertDictation(_ text: String?, final: Bool) {
         // After a swipe that is still being decoded: the spacing depends on its word.
-        logic.whenIdle { [weak self] in self?.insertDictationNow(text) }
+        logic.whenIdle { [weak self] in self?.insertDictationNow(text, final: final) }
     }
 
-    private func insertDictationNow(_ text: String) {
-        var t = text
+    private func insertDictationNow(_ text: String?, final: Bool) {
+        defer { if final { provisional = "" } }
+        guard var t = text, !t.isEmpty else { return }
+        let context = textDocumentProxy.documentContextBeforeInput ?? ""
+        if provisional.isEmpty {
+            provisionalBefore = context
+        } else if context.isEmpty || !(context.hasSuffix(provisional) || provisional.hasSuffix(context)) {
+            // The cursor or the text moved: never delete what isn't ours.
+            return
+        }
         if Dictation.preferPersonalWords {
             let personal = KeyboardSettings.personalWords(for: language.rawValue)
             if !personal.isEmpty {
@@ -1495,14 +1509,22 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
                 )
             }
         }
-        let before = textDocumentProxy.documentContextBeforeInput ?? ""
+        let before = provisionalBefore
         if !before.isEmpty, !InputLogic.isSentenceStart(before) {
             t = adjustMidSentenceCasing(t)
         }
         if let last = before.last, !last.isWhitespace, !"([{\"„“‘'/".contains(last) { t = " " + t }
-        beginEdit(.other)
-        logic.onText(t, in: document)
+        // The recogniser ends every preview like a sentence.
+        if !final { while t.hasSuffix(".") { t.removeLast() } }
+        dictationHeard = true
         dictationPeriod = t.hasSuffix(".")
+        // Only the end that changed is rewritten; one undo step for the whole stretch.
+        let kept = t.commonPrefix(with: provisional).count
+        if provisional.isEmpty { beginEdit(.other) }
+        for _ in 0..<max(0, provisional.count - kept) { document.deleteBackward() }
+        let added = String(t.dropFirst(kept))
+        if added.isEmpty { logic.onExternalChange(in: document) } else { logic.onText(added, in: document) }
+        provisional = t
     }
 
     /// Punctuation typed right after dictated text replaces the period the recogniser put there.

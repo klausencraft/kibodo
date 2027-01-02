@@ -98,7 +98,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback {
     private func placeDictationRing() {
         dictationRing.isHidden = !isDictating || dictationKey == nil
         guard isDictating, let f = dictationKey?.frame else { return }
-        dictationRing.place(around: CGRect(x: f.x, y: f.y, width: f.width, height: f.height), cornerRadius: Self.keyRadius)
+        dictationRing.place(inside: CGRect(x: f.x, y: f.y, width: f.width, height: f.height), cornerRadius: Self.keyRadius)
         dictationRing.spin()
     }
     override func didMoveToWindow() {

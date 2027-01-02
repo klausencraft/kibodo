@@ -21,7 +21,7 @@
 - Voice input on the device with NVIDIA Parakeet TDT v3 (optional ~470 MB download; iOS 26 or
   later, needs Full Access). The keyboard records with the app's microphone permission and
   transcribes in place, without switching apps. The keys stay usable while you dictate: a coloured
-  border circles the microphone key (tap it to stop), and what you said goes in before what you type.
+  border circles the microphone key (tap it to stop), the text appears as you speak, and what you said goes in before what you type.
 - Spelling help per language: ue/oe/ae → ü/ö/ä and ss → ß (German), never auto-correcting typed
   accents away, and adding missing accents even when the word without them exists in another
   enabled language ("fur" → "für").
